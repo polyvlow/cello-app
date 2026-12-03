@@ -499,22 +499,43 @@
         ]}
       ]
     },
-    /* Golden (HUNTR/X): E-minor / G-major tune, taken one octave down so it sits in first position.
-       Opening ooh-riff (A A H H C H A G), the first verse line ("I was a ghost, I was alone": G A H H G A H H D),
-       then the chorus hook (H H D D A, then D D D D C C C H twice). */
+    /* Golden (HUNTR/X, KPop Demon Hunters). Original: G major / E minor, 12/8, dotted quarter = 123.
+       Opening hook (in 3/2 it is three groups of four eighths; the rest of the song is 12/8).
+       1 beat in this chart = one eighth note. BPM 160 is a practice tempo (dotted quarter = 53);
+       the record is 123 to the dotted quarter.
+       Melody is the original an octave down so it sits in first position (A3–D4), except two climactic
+       E4s in the pre-chorus which are played as D4. Stops at the end of the pre-chorus (main theme
+       hook "I'm done hidin'"), before the chorus "We're goin' up". No lyrics. */
     golden: {
       id: 'golden',
       title: 'Golden',
       heading: 'Golden',
       subtitle: 'Golden',
-      bpm: 80,
+      bpm: 160,
       showLyrics: false,
       phrases: [
-        { lyric: '', notes: [['A',1],['A',1],['H',1],['H',1],['C4',1],['H',1],['A',1],['G',2]] },
-        { lyric: '', notes: [['G',1],['A',1],['H',1],['H',2],['G',1],['A',1],['H',1],['H',2],['D4',2]] },
-        { lyric: '', notes: [['H',1],['H',1],['D4',1],['D4',1],['A',2]] },
-        { lyric: '', notes: [['D4',1],['D4',1],['D4',1],['D4',1],['C4',1],['C4',1],['C4',1],['H',2]] },
-        { lyric: '', notes: [['D4',1],['D4',1],['D4',1],['D4',1],['C4',1],['C4',1],['C4',1],['H',2]] }
+        /* Intro hook twice (not the original 7): A A B (rest) B B C B (rest rest) G (rest).
+           Rests are held on the previous note, because the engine has no rest objects. */
+        { lyric: '', notes: [['A',1],['A',1],['H',2],['H',1],['H',1],['C4',1],['H',3],['G',2]] },
+        { lyric: '', notes: [['A',1],['A',1],['H',2],['H',1],['H',1],['C4',1],['H',3],['G',2]] },
+        /* Verse: I was a ghost, I was alone */
+        { lyric: '', notes: [['G',1],['A',1],['H',1],['H',3],['G',1],['A',1],['H',1],['H',3]] },
+        /* Hah / Eoduwojin… */
+        { lyric: '', notes: [['D4',6],['G',1],['G',1],['A',4]] },
+        { lyric: '', notes: [['D4',6],['G',1],['G',1],['Fis',2],['E',2]] },
+        /* Given the throne, I didn't know / how to believe */
+        { lyric: '', notes: [['G',1],['A',1],['H',1],['H',3],['G',1],['A',1],['H',1],['H',3]] },
+        { lyric: '', notes: [['D4',6],['G',1],['G',1],['A',4]] },
+        /* I was the queen that I'm meant to be */
+        { lyric: '', notes: [['Fis',3],['E',1],['Fis',1],['Fis',3],['E',1],['Fis',1],['E',1],['E',1],['D',6]] },
+        /* Pre-chorus (main theme), octave down. I'm done hidin', now I'm shinin' (E4→D4) */
+        { lyric: '', notes: [['E',3],['G',3],['C4',3],['H',3],['D',3],['G',3],['D4',3],['D4',3]] },
+        /* Like I'm born to be */
+        { lyric: '', notes: [['Fis',6],['A',3],['D4',2],['C4',1],['H',6]] },
+        /* We dreamin' hard, we came so far (E4→D4) */
+        { lyric: '', notes: [['Fis',3],['E',3],['G',3],['C4',3],['H',3],['D',3],['G',3],['D4',3]] },
+        /* Now I believe — then stop, before the chorus */
+        { lyric: '', notes: [['D',3],['Fis',3],['A',3],['D4',9]] }
       ]
     },
     /* Hallelujah (Leonard Cohen) – chorus tune, D major (F# A B B B A F# F# | F# A B B B A F# G F# | E D). */
