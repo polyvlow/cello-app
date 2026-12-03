@@ -1,0 +1,1663 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="theme-color" content="#0b1528" />
+<title>Cello-Lern-App</title>
+<style>
+  :root {
+    --bg0: #0b1528;
+    --bg1: #15253f;
+    --bg2: #102038;
+    --snow: #eef3fb;
+    --gold: #7eb6ff;
+    --gold-dim: #5a92d4;
+    --ink: #102033;
+    --muted: #b7c3dc;
+    --glass: rgba(12, 24, 44, 0.72);
+    --glass-border: rgba(255, 255, 255, 0.14);
+    --good: #5ee29a;
+    --high: #ff8b7a;
+    --low: #7ec8ff;
+    --accent: #7eb6ff;
+    --hit: #d7e7ff;
+    --safe-t: env(safe-area-inset-top, 0px);
+    --safe-b: env(safe-area-inset-bottom, 0px);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    background: radial-gradient(1100px 640px at 50% -8%, #1a3358 0%, var(--bg0) 58%),
+                linear-gradient(180deg, var(--bg0), var(--bg2) 140%);
+    color: var(--snow);
+    font-family: "Trebuchet MS", "Segoe UI", "Avenir Next", "Nunito", system-ui, sans-serif;
+    overflow: hidden;
+    user-select: none;
+  }
+  body { padding: var(--safe-t) 0 var(--safe-b); }
+  #app {
+    position: relative; z-index: 1;
+    height: 100dvh; height: 100vh;
+    display: flex; flex-direction: column;
+    padding: 8px 12px 10px;
+    max-width: 1100px; margin: 0 auto;
+  }
+  header {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    gap: 10px; flex-shrink: 0; margin-bottom: 6px;
+  }
+  .title-block h1 {
+    margin: 0; font-size: clamp(1.15rem, 3.4vw, 1.7rem); letter-spacing: .01em;
+    text-shadow: 0 2px 12px rgba(0,0,0,.4);
+  }
+  .title-block p {
+    margin: 2px 0 0; font-size: .92rem; color: var(--muted);
+  }
+  .stats {
+    display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end;
+  }
+  .pill {
+    background: var(--glass); border: 1px solid var(--glass-border);
+    border-radius: 999px; padding: 6px 12px; font-weight: 700;
+    backdrop-filter: blur(10px); font-size: .95rem; white-space: nowrap;
+  }
+  .stars { color: #f0c56e; letter-spacing: 1px; }
+  #progress-wrap {
+    flex-shrink: 0; height: 10px; background: rgba(255,255,255,.1);
+    border-radius: 99px; overflow: hidden; margin: 2px 0 8px;
+  }
+  #progress-bar {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, #4cc9f0, #7eb6ff, #9b8cff);
+    border-radius: 99px; transition: width .25s ease;
+  }
+  .mid {
+    flex: 1; min-height: 0; display: flex; flex-direction: column;
+  }
+  .highway-card {
+    flex: 1; min-height: 0;
+    display: flex; flex-direction: column;
+    background: var(--glass); border: 1px solid var(--glass-border);
+    border-radius: 18px; backdrop-filter: blur(12px);
+    box-shadow: 0 10px 30px rgba(0,0,0,.25);
+    overflow: hidden; position: relative;
+  }
+  .highway-stage { flex: 1; min-height: 0; position: relative; }
+  #highway { display: block; width: 100%; height: 100%; }
+  .info-box {
+    position: absolute; top: 10px; right: 10px; left: auto; transform: none;
+    background: rgba(7,18,48,.82); border: 1px solid var(--glass-border);
+    padding: 8px 10px 10px; border-radius: 16px; text-align: center;
+    pointer-events: none; min-width: 148px; max-width: 46%;
+    z-index: 3; display: flex; flex-direction: column; align-items: center;
+  }
+  .info-box .n { font-size: 1.05rem; font-weight: 800; line-height: 1.25; }
+  .info-box .f { font-size: .8rem; color: var(--muted); margin-bottom: 6px; }
+  #staff { width: 120px; height: 114px; display: block; }
+  .info-box .big { font-size: 1.35rem; font-weight: 800; line-height: 1.1; margin-top: 4px; }
+  .tuner-bar {
+    flex-shrink: 0;
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 12px 10px;
+    border-top: 1px solid var(--glass-border);
+    background: rgba(7, 14, 36, .5);
+  }
+  .song-picker { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .song-btn {
+    padding: 5px 12px; font-size: .82rem;
+    background: rgba(255,255,255,.1); color: var(--snow);
+    box-shadow: none; border: 1px solid var(--glass-border);
+  }
+  .song-btn.on {
+    background: var(--accent); color: var(--ink);
+    box-shadow: 0 3px 0 #3d6eaa;
+  }
+  .song-btn.tuner-tab { margin-left: 8px; }
+  #app.tuner-on .mid,
+  #app.tuner-on #progress-wrap,
+  #app.tuner-on .stats,
+  #app.tuner-on .controls { display: none !important; }
+  #tuner-panel {
+    display: none; flex: 1; min-height: 0;
+    flex-direction: column; align-items: center; justify-content: center;
+    gap: 14px;
+    background: var(--glass); border: 1px solid var(--glass-border);
+    border-radius: 18px; backdrop-filter: blur(12px);
+    box-shadow: 0 10px 30px rgba(0,0,0,.25);
+    padding: 18px 18px 22px; overflow: auto;
+  }
+  #app.tuner-on #tuner-panel { display: flex; }
+  .tuner-note {
+    font-size: clamp(3.2rem, 10vw, 5.2rem); font-weight: 800; line-height: 1;
+    letter-spacing: .02em;
+  }
+  .tuner-hz { font-size: 1.15rem; color: var(--muted); font-weight: 700; min-height: 1.3em; }
+  .tuner-meter-wrap { width: min(640px, 92%); }
+  .tuner-meter {
+    position: relative; height: 44px;
+    background: linear-gradient(90deg, var(--low) 0%, #fff 50%, var(--high) 100%);
+    border-radius: 99px; border: 2px solid rgba(255,255,255,.35); overflow: hidden;
+  }
+  .tuner-meter .zone {
+    position: absolute; left: 50%; top: 0; bottom: 0; width: 20%;
+    transform: translateX(-50%); background: rgba(94, 226, 154, .5);
+  }
+  #tuner-needle {
+    position: absolute; top: 2px; bottom: 2px; width: 6px; left: 50%;
+    background: #12203a; border-radius: 4px; transform: translateX(-50%);
+    box-shadow: 0 0 0 2px rgba(255,255,255,.7);
+    transition: left .08s linear, background .15s;
+  }
+  #tuner-needle.good { background: #0a7a3f; }
+  .tuner-scale {
+    display: flex; justify-content: space-between; margin-top: 4px;
+    font-size: .8rem; color: var(--muted); font-weight: 700;
+  }
+  #tuner-cents { font-size: 1.2rem; font-weight: 800; min-height: 1.3em; }
+  #tuner-cents.good { color: var(--good); }
+  #tuner-cents.low { color: var(--low); }
+  #tuner-cents.high { color: var(--high); }
+  .tuner-level-wrap { width: min(640px, 92%); }
+  .tuner-level-label { font-size: .8rem; color: var(--muted); font-weight: 700; margin-bottom: 4px; }
+  .tuner-level {
+    height: 12px; background: rgba(255,255,255,.1); border-radius: 99px; overflow: hidden;
+    border: 1px solid var(--glass-border);
+  }
+  #tuner-level-bar {
+    height: 100%; width: 0%; background: linear-gradient(90deg, #4cc9f0, #5ee29a);
+    border-radius: 99px; transition: width .08s linear;
+  }
+  .tuner-strings {
+    display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 8px;
+  }
+  .open-str {
+    min-width: 92px; padding: 12px 14px; border-radius: 16px;
+    background: rgba(255,255,255,.08); color: var(--snow);
+    box-shadow: none; border: 2px solid rgba(255,255,255,.18);
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+  }
+  .open-str small { font-weight: 600; font-size: .72rem; color: var(--muted); }
+  .open-str.on {
+    box-shadow: 0 0 0 3px rgba(94, 226, 154, .7), 0 6px 18px rgba(0,0,0,.25);
+    border-color: #5ee29a; color: #102033;
+  }
+  #tuner-mic-msg { min-height: 1.2em; font-size: .9rem; color: #ffd56a; }
+  #lyric {
+    position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
+    background: rgba(7,18,48,.55); border: 1px solid var(--glass-border);
+    padding: 4px 14px; border-radius: 999px; font-size: .95rem;
+    pointer-events: none; white-space: nowrap; max-width: 94%; overflow: hidden; text-overflow: ellipsis;
+  }
+  #lyric b { color: var(--gold); }
+  .controls {
+    flex-shrink: 0; margin-top: 8px;
+    display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between;
+  }
+  .meter-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .detected {
+    min-width: 86px; font-weight: 800; font-size: 1.15rem;
+  }
+  .detected small { display: block; font-weight: 600; color: var(--muted); font-size: .7rem; }
+  .meter {
+    flex: 1; position: relative; height: 28px;
+    background: linear-gradient(90deg, var(--low) 0%, #fff 50%, var(--high) 100%);
+    border-radius: 99px; border: 2px solid rgba(255,255,255,.35); overflow: hidden;
+  }
+  .meter .zone {
+    position: absolute; left: 50%; top: 0; bottom: 0; width: 73.5%;
+    transform: translateX(-50%); background: rgba(94, 226, 154, .45);
+    transition: width .2s ease;
+  }
+  #tol-select {
+    font: inherit; font-weight: 700; color: var(--snow);
+    background: rgba(255,255,255,.12);
+    border: 1px solid var(--glass-border);
+    border-radius: 999px; padding: 4px 8px;
+    accent-color: var(--gold);
+  }
+  #tol-select option { color: #12203a; }
+  #needle {
+    position: absolute; top: 1px; bottom: 1px; width: 5px; left: 50%;
+    background: #12203a; border-radius: 4px; transform: translateX(-50%);
+    box-shadow: 0 0 0 2px rgba(255,255,255,.65);
+    transition: left .08s linear, background .15s;
+  }
+  #needle.good { background: #0a7a3f; }
+  #tune-label {
+    min-width: 86px; font-weight: 800; font-size: .95rem;
+  }
+  #tune-label.good { color: var(--good); }
+  #tune-label.low { color: var(--low); }
+  #tune-label.high { color: var(--high); }
+  .btns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; align-items: center; }
+  button {
+    font: inherit; font-weight: 800; border: 0; cursor: pointer;
+    border-radius: 999px; padding: 10px 16px; font-size: 1rem;
+    background: var(--accent); color: var(--ink);
+    box-shadow: 0 4px 0 #3d6eaa, 0 6px 16px rgba(0,0,0,.25);
+    transition: transform .08s ease, filter .15s;
+  }
+  button:hover { filter: brightness(1.05); }
+  button:active { transform: translateY(2px); box-shadow: 0 2px 0 #3d6eaa, 0 3px 8px rgba(0,0,0,.25); }
+  button.secondary {
+    background: rgba(255,255,255,.12); color: var(--snow);
+    box-shadow: 0 4px 0 rgba(0,0,0,.25);
+    border: 1px solid var(--glass-border);
+  }
+  button.compact {
+    padding: 5px 11px; font-size: .82rem;
+    box-shadow: 0 3px 0 rgba(0,0,0,.25);
+  }
+  button.compact:active { box-shadow: 0 1px 0 rgba(0,0,0,.25); }
+  button:disabled { opacity: .55; cursor: default; transform: none; }
+  .modes {
+    display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center;
+    font-size: .92rem; color: var(--muted);
+  }
+  .modes label { display: flex; align-items: center; gap: 5px; cursor: pointer; color: var(--snow); font-weight: 700; }
+  input[type="radio"] { accent-color: var(--gold); transform: scale(1.15); }
+  .overlay {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: rgba(7, 14, 36, .55); z-index: 5; border-radius: 18px;
+  }
+  .overlay.hidden { display: none; }
+  .modal {
+    background: linear-gradient(180deg, #1a3058, #101b32);
+    border: 1px solid var(--glass-border); border-radius: 22px;
+    padding: 22px 22px 18px; max-width: 420px; width: 90%;
+    text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,.45);
+  }
+  .modal h2 { margin: 0 0 8px; font-size: 1.6rem; }
+  .modal p { margin: 0 0 14px; color: var(--muted); line-height: 1.45; }
+  .modal .big-star { font-size: 2rem; color: var(--gold); margin-bottom: 6px; }
+  .toast {
+    position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%) scale(.9);
+    font-size: 2rem; font-weight: 800; color: var(--gold);
+    text-shadow: 0 4px 18px rgba(0,0,0,.6); opacity: 0; pointer-events: none;
+    z-index: 6; transition: none;
+  }
+  .toast.show { animation: poptoast .7s ease; }
+  @keyframes poptoast {
+    0% { opacity: 0; transform: translate(-50%, -50%) scale(.6); }
+    25% { opacity: 1; transform: translate(-50%, -50%) scale(1.15); }
+    100% { opacity: 0; transform: translate(-50%, -70%) scale(1); }
+  }
+  .mic-warn { color: #ffd23f; font-size: .85rem; min-height: 1.1em; }
+  @media (max-height: 640px) {
+    .title-block p { display: none; }
+    #app { padding: 4px 8px 6px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="title-block">
+      <h1 id="app-title">Cello-Lern-App</h1>
+      <p id="song-sub">Morgen kommt der Weihnachtsmann</p>
+      <div class="song-picker" role="tablist" aria-label="Lied oder Stimmgerät">
+        <button type="button" class="song-btn on" data-song="weihnachtsmann">Weihnachtsmann</button>
+        <button type="button" class="song-btn" data-song="golden">Golden</button>
+        <button type="button" class="song-btn tuner-tab" id="btn-tuner">Stimmgerät</button>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="pill stars" id="star-pill">⭐ 0</div>
+      <div class="pill" id="score-pill">Punkte 0</div>
+      <div class="pill" id="prog-pill">0 / 42</div>
+    </div>
+  </header>
+  <div id="progress-wrap"><div id="progress-bar"></div></div>
+  <div class="mid">
+    <section class="highway-card">
+      <div class="highway-stage">
+        <canvas id="highway"></canvas>
+        <div id="lyric"></div>
+        <aside class="info-box" id="hint">
+          <div class="n" id="hint-note">Drücke auf Los geht’s</div>
+          <div class="f" id="hint-finger">Dann darfst du spielen</div>
+          <svg id="staff" viewBox="0 0 134 130" xmlns="http://www.w3.org/2000/svg" aria-label="Notensystem im Bassschlüssel">
+            <rect x="0" y="0" width="134" height="130" rx="10" fill="#f7f3e8"/>
+            <g id="staff-lines" stroke="#1a2744" stroke-width="1.4" fill="none"></g>
+            <g id="bass-clef" fill="#1a2744"></g>
+            <g id="staff-note"></g>
+          </svg>
+          <div class="big" id="staff-name">—</div>
+        </aside>
+        <div class="toast" id="toast"></div>
+        <div class="overlay" id="start-overlay">
+          <div class="modal">
+            <div class="big-star">🎻</div>
+            <h2>Komm, wir spielen!</h2>
+            <p>Die bunten Noten fallen nach unten. Spiele den Ton auf dem Cello, bis er grün aufleuchtet. Im Warte-Modus haben die Noten ganz viel Geduld.</p>
+            <button type="button" id="btn-start">Los geht’s!</button>
+            <p class="mic-warn" id="start-msg" style="margin-top:12px"></p>
+            <p style="margin:10px 0 0;font-size:.75rem;color:#9aa6c8;line-height:1.4">Tipp: In Chrome kannst du diese Datei einfach öffnen. Am iPad braucht das Mikrofon eine Seite mit https.</p>
+          </div>
+        </div>
+        <div class="overlay hidden" id="done-overlay">
+          <div class="modal">
+            <div class="big-star" id="done-stars">⭐⭐⭐</div>
+            <h2 id="done-title">Bravo!</h2>
+            <p id="done-text">Du hast das ganze Lied gespielt!</p>
+            <button type="button" id="btn-again">Nochmal spielen</button>
+          </div>
+        </div>
+      </div>
+      <div class="tuner-bar">
+        <div class="detected"><small>Erkannter Ton</small><span id="det-note">—</span></div>
+        <div class="meter" aria-label="Stimmgerät">
+          <div class="zone" id="meter-zone"></div>
+          <div id="needle"></div>
+        </div>
+        <div id="tune-label">Mikro aus</div>
+      </div>
+    </section>
+  </div>
+  <section id="tuner-panel" aria-label="Stimmgerät">
+    <div class="tuner-note" id="tuner-note">—</div>
+    <div class="tuner-hz" id="tuner-hz">Mikrofon startet, sobald du auf Stimmgerät tippst</div>
+    <div class="tuner-meter-wrap">
+      <div class="tuner-meter" aria-label="Stimmgerät Cent">
+        <div class="zone"></div>
+        <div id="tuner-needle"></div>
+      </div>
+      <div class="tuner-scale"><span>−50</span><span>0</span><span>+50</span></div>
+    </div>
+    <div id="tuner-cents">—</div>
+    <div class="tuner-level-wrap">
+      <div class="tuner-level-label">Mikrofon-Pegel</div>
+      <div class="tuner-level"><div id="tuner-level-bar"></div></div>
+    </div>
+    <div class="tuner-strings" id="tuner-strings"></div>
+    <p id="tuner-mic-msg"></p>
+  </section>
+  <div class="controls">
+    <div class="modes">
+      <label><input type="radio" name="mode" value="wait" checked> Warte-Modus</label>
+      <label><input type="radio" name="mode" value="rhythm"> Rhythmus-Modus</label>
+      <label>Toleranz
+        <select id="tol-select" aria-label="Toleranz">
+          <option value="70" selected>Leicht (±70)</option>
+          <option value="50">Normal (±50)</option>
+          <option value="25">Genau (±25)</option>
+        </select>
+      </label>
+    </div>
+    <div class="btns">
+      <button type="button" class="secondary compact" id="btn-preview">🔊 Vorspielen</button>
+      <button type="button" class="secondary compact" id="btn-restart">↻ Nochmal</button>
+    </div>
+  </div>
+</div>
+<script>
+
+(function (root) {
+  'use strict';
+
+  var STRINGS = [
+    { id: 'A', name: 'A-Saite', color: '#4cc9f0', lane: 0 },
+    { id: 'D', name: 'D-Saite', color: '#ff9f1c', lane: 1 },
+    { id: 'G', name: 'G-Saite', color: '#6bcb77', lane: 2 },
+    { id: 'C', name: 'C-Saite', color: '#c77dff', lane: 3 }
+  ];
+  var N_LANES = 4;
+
+  /* Lanes are cello strings left→right: A, D, G, C — player's view looking down at the instrument (A nearest the left hand).
+     Finger 0 = open string (leer). D-major first position: D=0, E=1, Fis=3, G=4 on the D string; A=0, H=1 on the A string. */
+  var NOTE = {
+    D:   { name: 'D',   freq: 146.8324, midi: 50, stringId: 'D', stringName: 'D-Saite', fingerNum: 0, lane: 1, color: '#ff9f1c', noteColor: '#ff5a5f' },
+    E:   { name: 'E',   freq: 164.8138, midi: 52, stringId: 'D', stringName: 'D-Saite', fingerNum: 1, lane: 1, color: '#ff9f1c', noteColor: '#ff9f1c' },
+    Fis: { name: 'Fis', freq: 184.9972, midi: 54, stringId: 'D', stringName: 'D-Saite', fingerNum: 3, lane: 1, color: '#ff9f1c', noteColor: '#ffd23f' },
+    G:   { name: 'G',   freq: 195.9977, midi: 55, stringId: 'D', stringName: 'D-Saite', fingerNum: 4, lane: 1, color: '#ff9f1c', noteColor: '#6bcb77' },
+    A:   { name: 'A',   freq: 220.0000, midi: 57, stringId: 'A', stringName: 'A-Saite', fingerNum: 0, lane: 0, color: '#4cc9f0', noteColor: '#4cc9f0' },
+    H:   { name: 'H',   freq: 246.9417, midi: 59, stringId: 'A', stringName: 'A-Saite', fingerNum: 1, lane: 0, color: '#4cc9f0', noteColor: '#b388ff' },
+    C4:  { name: 'C',   freq: 261.6256, midi: 60, stringId: 'A', stringName: 'A-Saite', fingerNum: 2, lane: 0, color: '#4cc9f0', noteColor: '#ff8fab' },
+    D4:  { name: 'D',   freq: 293.6648, midi: 62, stringId: 'A', stringName: 'A-Saite', fingerNum: 4, lane: 0, color: '#4cc9f0', noteColor: '#ff5a5f' }
+  };
+
+  var GERMAN = ['C','Cis','D','Dis','E','F','Fis','G','Gis','A','B','H'];
+
+  /* Beginner cello arrangement of the Golden (HUNTR/X) chorus hook:
+     attested contour E–G–C–B–D–G–E–D | F#–A–D–C–B and the "golden" riff D–D–D–D–C–C–C–B,
+     placed in first position (D3–D4). C natural uses finger 2 on the A string. */
+  var SONGS = {
+    weihnachtsmann: {
+      id: 'weihnachtsmann',
+      title: 'Morgen kommt der Weihnachtsmann',
+      heading: 'Morgen kommt der Weihnachtsmann',
+      subtitle: 'Morgen kommt der Weihnachtsmann',
+      bpm: 72,
+      showLyrics: true,
+      phrases: [
+        { lyric: 'Morgen kommt der Weihnachtsmann', notes: [
+          ['D',1],['D',1],['A',1],['A',1],['H',1],['H',1],['A',2]
+        ]},
+        { lyric: 'kommt mit seinen Gaben an', notes: [
+          ['G',1],['G',1],['Fis',1],['Fis',1],['E',1],['E',1],['D',2]
+        ]},
+        { lyric: 'Rücken tut er seinen Sack', notes: [
+          ['A',1],['A',1],['G',1],['G',1],['Fis',1],['Fis',1],['E',2]
+        ]},
+        { lyric: 'Äpfel, Nuss und Mandelkern', notes: [
+          ['A',1],['A',1],['G',1],['G',1],['Fis',1],['Fis',1],['E',2]
+        ]},
+        { lyric: 'Kinder, stoßt die Türen auf', notes: [
+          ['D',1],['D',1],['A',1],['A',1],['H',1],['H',1],['A',2]
+        ]},
+        { lyric: 'lasst ihn nicht so lange stehn', notes: [
+          ['G',1],['G',1],['Fis',1],['Fis',1],['E',1],['E',1],['D',2]
+        ]}
+      ]
+    },
+    golden: {
+      id: 'golden',
+      title: 'Golden',
+      heading: 'Golden',
+      subtitle: 'Golden',
+      bpm: 92,
+      showLyrics: false,
+      phrases: [
+        { lyric: '', notes: [['E',1],['G',1],['C4',1],['H',1],['D4',1],['G',1],['E',1],['D',2]] },
+        { lyric: '', notes: [['Fis',1],['A',1],['D4',1],['C4',1],['H',2]] },
+        { lyric: '', notes: [['D4',1],['D4',1],['D4',1],['D4',1],['C4',1],['C4',1],['C4',1],['H',2]] },
+        { lyric: '', notes: [['D4',1],['D4',1],['D4',1],['D4',1],['C4',1],['C4',1],['C4',1],['H',2]] }
+      ]
+    }
+  };
+
+  var currentSongId = 'weihnachtsmann';
+  var PHRASES = [];
+  var SONG = [];
+
+  function buildSong(id) {
+    var def = SONGS[id] || SONGS.weihnachtsmann;
+    currentSongId = def.id;
+    PHRASES = def.phrases;
+    SONG.length = 0;
+    var beat = 0;
+    for (var p = 0; p < PHRASES.length; p++) {
+      var ph = PHRASES[p];
+      for (var i = 0; i < ph.notes.length; i++) {
+        var key = ph.notes[i][0], dur = ph.notes[i][1];
+        SONG.push({
+          index: SONG.length,
+          key: key,
+          beats: dur,
+          startBeat: beat,
+          phrase: p,
+          lyric: ph.lyric,
+          syllable: i
+        });
+        beat += dur;
+      }
+    }
+    if (root.CelloApp) {
+      root.CelloApp.SONG = SONG;
+      root.CelloApp.PHRASES = PHRASES;
+    }
+  }
+  function currentBpm() {
+    return (SONGS[currentSongId] && SONGS[currentSongId].bpm) || 72;
+  }
+  function currentSong() { return SONGS[currentSongId] || SONGS.weihnachtsmann; }
+  buildSong('weihnachtsmann');
+
+  function midiToFreq(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+  function freqToMidi(f) { return 69 + 12 * Math.log2(f / 440); }
+  function centsBetween(freq, target) { return 1200 * Math.log2(freq / target); }
+
+  function noteNameFromFreq(freq) {
+    if (!freq || !(freq > 0)) return null;
+    var midi = freqToMidi(freq);
+    var rounded = Math.round(midi);
+    var cents = (midi - rounded) * 100;
+    var name = GERMAN[((rounded % 12) + 12) % 12];
+    var octave = Math.floor(rounded / 12) - 1;
+    return { name: name, octave: octave, midi: rounded, cents: cents, label: name + octave, freq: midiToFreq(rounded) };
+  }
+
+  function fingerText(info) {
+    if (!info) return '';
+    if (info.fingerNum === 0) return info.stringName + ' – Finger 0';
+    return info.stringName + ' – Finger ' + info.fingerNum;
+  }
+
+  /**
+   * YIN pitch detector (de Cheveigné & Kawahara).
+   * Returns { freq, probability } or null if no reliable pitch.
+   * Robust in the cello range (~65–700 Hz).
+   */
+  function yinDetect(input, sampleRate, opts) {
+    opts = opts || {};
+    var threshold = opts.threshold != null ? opts.threshold : 0.15;
+    var minFreq = opts.minFreq != null ? opts.minFreq : 65;
+    var maxFreq = opts.maxFreq != null ? opts.maxFreq : 700;
+    var rmsMin = opts.rmsMin != null ? opts.rmsMin : 0.012;
+    var n = input.length;
+    if (n < 256 || !sampleRate) return null;
+
+    var mean = 0, rms = 0, i, tau;
+    for (i = 0; i < n; i++) mean += input[i];
+    mean /= n;
+    for (i = 0; i < n; i++) {
+      var v = input[i] - mean;
+      rms += v * v;
+    }
+    rms = Math.sqrt(rms / n);
+    if (rms < rmsMin) return null;
+
+    var tauMin = Math.max(2, Math.floor(sampleRate / maxFreq));
+    var tauMax = Math.min(Math.floor(sampleRate / minFreq), Math.floor(n / 2) - 2);
+    if (tauMax <= tauMin + 2) return null;
+
+    var diff = new Float32Array(tauMax + 1);
+    for (tau = 1; tau <= tauMax; tau++) {
+      var sum = 0;
+      var lim = n - tau;
+      for (i = 0; i < lim; i++) {
+        var d = (input[i] - mean) - (input[i + tau] - mean);
+        sum += d * d;
+      }
+      diff[tau] = sum;
+    }
+
+    var cmnd = new Float32Array(tauMax + 1);
+    cmnd[0] = 1;
+    var running = 0;
+    for (tau = 1; tau <= tauMax; tau++) {
+      running += diff[tau];
+      cmnd[tau] = running > 0 ? (diff[tau] * tau) / running : 1;
+    }
+
+    var tauEst = -1;
+    for (tau = tauMin; tau <= tauMax; tau++) {
+      if (cmnd[tau] < threshold) {
+        while (tau + 1 <= tauMax && cmnd[tau + 1] < cmnd[tau]) tau++;
+        tauEst = tau;
+        break;
+      }
+    }
+    if (tauEst < 0) {
+      var minVal = 1, minTau = -1;
+      for (tau = tauMin; tau <= tauMax; tau++) {
+        if (cmnd[tau] < minVal) { minVal = cmnd[tau]; minTau = tau; }
+      }
+      if (minTau < 0 || minVal > 0.45) return null;
+      tauEst = minTau;
+    }
+
+    var better = tauEst;
+    if (tauEst > 0 && tauEst < tauMax) {
+      var s0 = cmnd[tauEst - 1], s1 = cmnd[tauEst], s2 = cmnd[tauEst + 1];
+      var denom = 2 * (s0 - 2 * s1 + s2);
+      if (denom !== 0) better = tauEst + (s0 - s2) / denom;
+    }
+    if (!(better > 0)) return null;
+    var freq = sampleRate / better;
+    if (freq < minFreq || freq > maxFreq) return null;
+    var probability = 1 - cmnd[tauEst];
+    if (probability < 0.4) return null;
+    return { freq: freq, probability: probability, rms: rms };
+  }
+
+  /** Prefer the octave of `target` if the raw detection landed an octave off. */
+  function snapOctave(freq, target) {
+    if (!freq || !target) return freq;
+    var cands = [freq, freq / 2, freq * 2];
+    var best = freq, bestAbs = Math.abs(centsBetween(freq, target));
+    for (var i = 0; i < cands.length; i++) {
+      var c = cands[i];
+      if (c < 60 || c > 800) continue;
+      var a = Math.abs(centsBetween(c, target));
+      if (a < bestAbs) { bestAbs = a; best = c; }
+    }
+    return best;
+  }
+
+  var CelloApp = {
+    NOTE: NOTE,
+    SONG: SONG,
+    PHRASES: PHRASES,
+    SONGS: SONGS,
+    GERMAN: GERMAN,
+    midiToFreq: midiToFreq,
+    freqToMidi: freqToMidi,
+    centsBetween: centsBetween,
+    noteNameFromFreq: noteNameFromFreq,
+    yinDetect: yinDetect,
+    snapOctave: snapOctave,
+    fingerText: fingerText
+  };
+  root.CelloApp = CelloApp;
+
+  if (typeof document === 'undefined') return;
+
+  /* -------------------- UI + game (browser only) -------------------- */
+
+  var HOLD_SEC = 0.25;
+  var tolerance = 70;
+  var METER_CENTS = 80; /* visual half-range of the tuner, in cents */
+  var LOOKAHEAD_BEATS = 8;
+  var PIXELS_PER_BEAT_WAIT = null; /* derived from canvas */
+
+  var canvas = document.getElementById('highway');
+  var ctx = canvas.getContext('2d');
+  var overlayStart = document.getElementById('start-overlay');
+  var overlayDone = document.getElementById('done-overlay');
+  var toastEl = document.getElementById('toast');
+  var lyricEl = document.getElementById('lyric');
+  var needle = document.getElementById('needle');
+  var tuneLabel = document.getElementById('tune-label');
+  var detNote = document.getElementById('det-note');
+
+  var audioCtx = null;
+  var micStream = null;
+  var analyser = null;
+  var timeBuf = null;
+  var micOk = false;
+
+  var mode = 'wait';
+  var state = 'idle'; /* idle | playing | preview | done */
+  var index = 0;
+  var playhead = -2;
+  var holdAcc = 0;
+  var lastTs = 0;
+  var stars = 0;
+  var score = 0;
+  var combo = 0;
+  var judged = {}; /* rhythm: note index already scored */
+  var detected = null; /* { freq, name, centsToTarget, inTune } */
+  var particles = [];
+  var snowBurst = [];
+  var flashLane = -1;
+  var flashUntil = 0;
+  var previewTimer = [];
+  var previewNodes = [];
+  var raf = 0;
+  var celebrateWords = ['Super!', 'Genau!', 'Toll!', 'Weiter so!', 'Prima!', 'Klasse!', 'Ja!'];
+
+  function $(id) { return document.getElementById(id); }
+
+  /* snowflakes in the page background */
+  /* staff drawing */
+  var STAFF_TOP = 36, STAFF_GAP = 12, STAFF_LEFT = 8, STAFF_RIGHT = 126;
+  /* Bass clef lines top→bottom: A3, F3, D3, B2, G2  (midi 57, 53, 50, 47, 43) */
+  function staffYForMidi(midi) {
+    /* middle line D3 (50) is line index 2, y = STAFF_TOP + 2*GAP */
+    /* each midi semitone is not uniform in staff position; use diatonic steps from D3. */
+    var stepsFromD3 = diatonicSteps(50, midi);
+    return STAFF_TOP + 2 * STAFF_GAP - stepsFromD3 * (STAFF_GAP / 2);
+  }
+  function diatonicSteps(fromMidi, toMidi) {
+    /* count letter-name steps, ignoring accidentals visually (sharp is drawn separately) */
+    function letterIndex(midi) {
+      /* C D E F G A B = 0 1 2 3 4 5 6 */
+      var pc = ((midi % 12) + 12) % 12;
+      var map = {0:0,1:0,2:1,3:1,4:2,5:3,6:3,7:4,8:4,9:5,10:5,11:6};
+      var oct = Math.floor(midi / 12);
+      return oct * 7 + map[pc];
+    }
+    return letterIndex(toMidi) - letterIndex(fromMidi);
+  }
+  function hasSharp(midi) {
+    var pc = ((midi % 12) + 12) % 12;
+    return pc === 1 || pc === 3 || pc === 6 || pc === 8 || pc === 10;
+  }
+
+  (function initStaff() {
+    var g = $('staff-lines');
+    var html = '';
+    for (var i = 0; i < 5; i++) {
+      var y = STAFF_TOP + i * STAFF_GAP;
+      html += '<line x1="'+STAFF_LEFT+'" y1="'+y+'" x2="'+STAFF_RIGHT+'" y2="'+y+'"/>';
+    }
+    g.innerHTML = html;
+    /* F-clef (Bassschlüssel): two dots on the F3 line + a "3"-shaped hook */
+    var clef = $('bass-clef');
+    var fY = STAFF_TOP + STAFF_GAP; /* F3 line */
+    clef.innerHTML =
+      '<g fill="#1a2744" transform="translate(14,'+fY+') scale(0.45) translate(-48,-108)">' +
+        '<path d="M100,100 C100,60 50,46 38,80 C30,102 46,116 68,112 C56,116 44,128 44,148 C44,174 76,182 100,162 L90,150 C76,164 60,160 60,146 C60,128 76,118 96,116 L96,102 C74,102 58,94 58,78 C58,58 84,58 88,80 Z"/>' +
+        '<circle cx="118" cy="94" r="7"/>' +
+        '<circle cx="118" cy="122" r="7"/>' +
+      '</g>';
+    updateStaff(null);
+  })();
+
+  function updateStaff(key) {
+    var g = $('staff-note');
+    if (!key || !NOTE[key]) {
+      g.innerHTML = '';
+      if ($('staff-name')) $('staff-name').textContent = '—';
+      return;
+    }
+    var info = NOTE[key];
+    var y = staffYForMidi(info.midi);
+    var x = 88;
+    var sharp = hasSharp(info.midi)
+      ? '<text x="'+(x-22)+'" y="'+(y+6)+'" font-size="18" font-family="Georgia, serif" fill="'+(info.noteColor || info.color)+'" stroke="#1a2744" stroke-width="0.6">♯</text>'
+      : '';
+    var ledger = '';
+    /* H3 (B3, midi 59) sits in the space above the top line – no ledger needed.
+       If we ever go below/above, add ledgers. */
+    var topY = STAFF_TOP;
+    var botY = STAFF_TOP + 4 * STAFF_GAP;
+    for (var ly = topY - STAFF_GAP; ly >= y - 1; ly -= STAFF_GAP) {
+      ledger += '<line x1="'+(x-14)+'" y1="'+ly+'" x2="'+(x+14)+'" y2="'+ly+'" stroke="#1a2744" stroke-width="1.4"/>';
+    }
+    if (y > botY + 1) {
+      ledger += '<line x1="'+(x-14)+'" y1="'+(botY+STAFF_GAP)+'" x2="'+(x+14)+'" y2="'+(botY+STAFF_GAP)+'" stroke="#1a2744" stroke-width="1.4"/>';
+    }
+    g.innerHTML = ledger + sharp +
+      '<ellipse cx="'+x+'" cy="'+y+'" rx="8.5" ry="6" fill="'+(info.noteColor || info.color)+'" stroke="#1a2744" stroke-width="1.4" transform="rotate(-18 '+x+' '+y+')"/>';
+    if ($('staff-name')) {
+      $('staff-name').textContent = info.name;
+      $('staff-name').style.color = info.noteColor || info.color;
+    }
+  }
+
+  /* -------------------- audio -------------------- */
+  function getAudioCtx() {
+    if (audioCtx) return audioCtx;
+    var AC = window.AudioContext || window.webkitAudioContext;
+    audioCtx = new AC();
+    return audioCtx;
+  }
+
+  function playTone(freq, duration, when, gainVal, track) {
+    var ac = getAudioCtx();
+    var t0 = (when != null ? when : ac.currentTime);
+    var dur = duration || 0.4;
+    var osc = ac.createOscillator();
+    var osc2 = ac.createOscillator();
+    var filter = ac.createBiquadFilter();
+    var gain = ac.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(freq, t0);
+    osc2.type = 'triangle';
+    osc2.frequency.setValueAtTime(freq, t0);
+    osc2.detune.setValueAtTime(5, t0);
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(1100, t0);
+    filter.Q.setValueAtTime(0.8, t0);
+    var g = gainVal != null ? gainVal : 0.16;
+    gain.gain.setValueAtTime(0.0001, t0);
+    gain.gain.linearRampToValueAtTime(g, t0 + 0.035);
+    gain.gain.linearRampToValueAtTime(g * 0.75, t0 + Math.max(0.08, dur * 0.55));
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(filter);
+    osc2.connect(filter);
+    filter.connect(gain);
+    gain.connect(ac.destination);
+    osc.start(t0);
+    osc2.start(t0);
+    osc.stop(t0 + dur + 0.05);
+    osc2.stop(t0 + dur + 0.05);
+    if (track) previewNodes.push(osc, osc2, gain);
+  }
+
+  function playChime() {
+    var ac = getAudioCtx();
+    var t = ac.currentTime;
+    playTone(midiToFreq(74), 0.18, t, 0.09);
+    playTone(midiToFreq(78), 0.2, t + 0.08, 0.08);
+    playTone(midiToFreq(81), 0.32, t + 0.16, 0.1);
+  }
+
+  function playFanfare() {
+    var ac = getAudioCtx();
+    var t = ac.currentTime;
+    var melody = [50, 54, 57, 62, 66, 69, 74];
+    for (var i = 0; i < melody.length; i++) {
+      playTone(midiToFreq(melody[i]), 0.28, t + i * 0.11, 0.12);
+    }
+  }
+
+  function stopPreviewTimers() {
+    for (var i = 0; i < previewTimer.length; i++) clearTimeout(previewTimer[i]);
+    previewTimer = [];
+  }
+  function stopPreview() {
+    stopPreviewTimers();
+    var now = audioCtx ? audioCtx.currentTime : 0;
+    for (var i = 0; i < previewNodes.length; i++) {
+      var n = previewNodes[i];
+      try {
+        if (n.gain) {
+          n.gain.cancelScheduledValues(now);
+          n.gain.setValueAtTime(0.0001, now);
+        }
+        if (n.stop) n.stop(now);
+      } catch (err) {}
+    }
+    previewNodes = [];
+    if ($('btn-preview')) $('btn-preview').textContent = '🔊 Vorspielen';
+  }
+
+  async function setupMic() {
+    if (micOk && analyser) return true;
+    try {
+      var ac = getAudioCtx();
+      if (ac.state === 'suspended') await ac.resume();
+      var stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: false,
+          autoGainControl: false,
+          noiseSuppression: false,
+          channelCount: 1
+        }
+      });
+      micStream = stream;
+      var src = ac.createMediaStreamSource(stream);
+      analyser = ac.createAnalyser();
+      analyser.fftSize = 4096;
+      analyser.smoothingTimeConstant = 0;
+      timeBuf = new Float32Array(analyser.fftSize);
+      src.connect(analyser);
+      micOk = true;
+      return true;
+    } catch (err) {
+      micOk = false;
+      console.warn('Mikrofon nicht verfügbar:', err);
+      return false;
+    }
+  }
+
+  function readPitch(targetFreq) {
+    if (!analyser || !timeBuf || !audioCtx) return null;
+    if (analyser.getFloatTimeDomainData) {
+      analyser.getFloatTimeDomainData(timeBuf);
+    } else {
+      var bytes = new Uint8Array(analyser.fftSize);
+      analyser.getByteTimeDomainData(bytes);
+      for (var i = 0; i < bytes.length; i++) timeBuf[i] = (bytes[i] - 128) / 128;
+    }
+    var res = yinDetect(timeBuf, audioCtx.sampleRate, { minFreq: 60, maxFreq: 700, threshold: 0.15, rmsMin: 0.012 });
+    if (!res) return null;
+    var freq = res.freq;
+    if (targetFreq) freq = snapOctave(freq, targetFreq);
+    var named = noteNameFromFreq(freq);
+    var centsTarget = targetFreq ? centsBetween(freq, targetFreq) : (named ? named.cents : 0);
+    return {
+      freq: freq,
+      probability: res.probability,
+      named: named,
+      centsTarget: centsTarget
+    };
+  }
+
+  /* -------------------- canvas / highway -------------------- */
+  function resizeCanvas() {
+    var card = canvas.parentElement;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var w = Math.max(200, card.clientWidth);
+    var h = Math.max(180, card.clientHeight);
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    canvas.style.width = w + 'px';
+    canvas.style.height = h + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function laneGeometry(cssW, cssH) {
+    var topY = 18;
+    var hitY = cssH - 66;
+    var cx = cssW / 2;
+    function halfAt(y) {
+      var t = (y - topY) / Math.max(1, hitY - topY);
+      t = Math.max(0, Math.min(1.15, t));
+      var eased = Math.pow(t, 1.05);
+      return cssW * (0.16 + 0.36 * eased);
+    }
+    function xBounds(y, lane) {
+      var half = halfAt(y);
+      var left = cx - half;
+      var width = half * 2;
+      var lw = width / N_LANES;
+      return { x0: left + lane * lw, x1: left + (lane + 1) * lw, mid: left + (lane + 0.5) * lw, laneW: lw };
+    }
+    return { topY: topY, hitY: hitY, cx: cx, halfAt: halfAt, xBounds: xBounds, cssW: cssW, cssH: cssH };
+  }
+
+  function beatToY(beat, playheadBeat, geo) {
+    var dt = beat - playheadBeat; /* positive = still approaching */
+    var span = LOOKAHEAD_BEATS;
+    var t = 1 - dt / span; /* 1 at hit, 0 at far */
+    return geo.topY + (geo.hitY - geo.topY) * t;
+  }
+
+  function spawnBurst(x, y, color) {
+    for (var i = 0; i < 22; i++) {
+      var ang = Math.random() * Math.PI * 2;
+      var sp = 80 + Math.random() * 220;
+      particles.push({
+        x: x, y: y,
+        vx: Math.cos(ang) * sp,
+        vy: Math.sin(ang) * sp - 80,
+        life: 0.7 + Math.random() * 0.5,
+        age: 0,
+        r: 3 + Math.random() * 4,
+        color: color,
+        kind: Math.random() < 0.35 ? 'star' : 'dot'
+      });
+    }
+  }
+
+  function showToast(text) {
+    toastEl.textContent = text;
+    toastEl.classList.remove('show');
+    void toastEl.offsetWidth;
+    toastEl.classList.add('show');
+  }
+
+  function updateHud() {
+    $('star-pill').textContent = '⭐ ' + stars;
+    $('score-pill').textContent = 'Punkte ' + score;
+    $('prog-pill').textContent = Math.min(index, SONG.length) + ' / ' + SONG.length;
+    $('progress-bar').style.width = (Math.min(index, SONG.length) / SONG.length * 100) + '%';
+  }
+
+  function currentNote() {
+    return index < SONG.length ? SONG[index] : null;
+  }
+
+  function setHint(noteObj) {
+    if (!noteObj) {
+      $('hint-note').textContent = state === 'done' ? 'Fertig!' : (state === 'idle' ? 'Drücke auf Los geht’s' : '…');
+      $('hint-note').style.color = '';
+      if ($('hint-finger')) $('hint-finger').textContent = state === 'idle' ? 'Dann darfst du spielen' : '';
+      updateStaff(null);
+      lyricEl.innerHTML = '';
+      return;
+    }
+    var info = NOTE[noteObj.key];
+    $('hint-note').textContent = 'Spiel: ' + fingerText(info);
+    $('hint-note').style.color = info.color;
+    if ($('hint-finger')) $('hint-finger').textContent = info.fingerNum === 0 ? 'leer' : '';
+    updateStaff(noteObj.key);
+    if (currentSong().showLyrics && noteObj.lyric) {
+      var tokens = noteObj.lyric.split(' ');
+      var si = Math.min(noteObj.syllable, tokens.length - 1);
+      lyricEl.innerHTML = tokens.map(function (tok, i) {
+        return i === si ? ('<b>' + tok + '</b>') : tok;
+      }).join(' ');
+    } else {
+      lyricEl.innerHTML = '';
+    }
+  }
+
+  function updateMeter(det, targetFreq) {
+    if (!det) {
+      detNote.textContent = '—';
+      needle.style.left = '50%';
+      needle.classList.remove('good');
+      if (!micOk) {
+        tuneLabel.textContent = 'Mikro aus';
+        tuneLabel.className = '';
+      } else {
+        tuneLabel.textContent = 'Ich höre nichts';
+        tuneLabel.className = '';
+      }
+      return;
+    }
+    var label = det.named ? det.named.name : '—';
+    if (det.named) label = det.named.name;
+    detNote.textContent = label;
+    var cents = targetFreq ? det.centsTarget : (det.named ? det.named.cents : 0);
+    /* needle: map -METER_CENTS..+METER_CENTS to 8%..92% */
+    var clamped = Math.max(-METER_CENTS, Math.min(METER_CENTS, cents));
+    var pct = 50 + (clamped / METER_CENTS) * 42;
+    needle.style.left = pct + '%';
+    var inTune = Math.abs(cents) <= tolerance;
+    needle.classList.toggle('good', inTune);
+    if (inTune) {
+      tuneLabel.textContent = 'Passt!';
+      tuneLabel.className = 'good';
+    } else if (cents < 0) {
+      tuneLabel.textContent = 'Zu tief';
+      tuneLabel.className = 'low';
+    } else {
+      tuneLabel.textContent = 'Zu hoch';
+      tuneLabel.className = 'high';
+    }
+  }
+
+  function drawHighway(dt) {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var cssW = canvas.width / dpr;
+    var cssH = canvas.height / dpr;
+    var geo = laneGeometry(cssW, cssH);
+    ctx.clearRect(0, 0, cssW, cssH);
+
+    /* sky already comes from card; paint a soft vignette / road */
+    var roadTop = geo.cx;
+    ctx.fillStyle = 'rgba(6, 10, 30, 0.35)';
+    ctx.beginPath();
+    var hL = geo.halfAt(geo.topY), hB = geo.halfAt(cssH);
+    ctx.moveTo(geo.cx - hL, geo.topY);
+    ctx.lineTo(geo.cx + hL, geo.topY);
+    ctx.lineTo(geo.cx + hB, cssH);
+    ctx.lineTo(geo.cx - hB, cssH);
+    ctx.closePath();
+    ctx.fill();
+
+    /* lanes — 4 cello strings; C and G stay dimmer because this song only uses D and A */
+    for (var lane = 0; lane < N_LANES; lane++) {
+      var top = geo.xBounds(geo.topY, lane);
+      var bot = geo.xBounds(cssH, lane);
+      var used = !!usedLanes[lane];
+      ctx.beginPath();
+      ctx.moveTo(top.x0 + 1, geo.topY);
+      ctx.lineTo(top.x1 - 1, geo.topY);
+      ctx.lineTo(bot.x1 - 1, cssH);
+      ctx.lineTo(bot.x0 + 1, cssH);
+      ctx.closePath();
+      var baseA = used ? 0.22 : 0.06;
+      ctx.fillStyle = hexAlpha(STRINGS[lane].color, baseA + (flashLane === lane && performance.now() < flashUntil ? 0.28 : 0));
+      ctx.fill();
+      ctx.strokeStyle = hexAlpha(STRINGS[lane].color, used ? 0.5 : 0.18);
+      ctx.lineWidth = used ? 1.5 : 1;
+      ctx.stroke();
+    }
+
+    /* hit line */
+    ctx.strokeStyle = 'rgba(255, 243, 176, 0.95)';
+    ctx.lineWidth = 4;
+    ctx.shadowColor = 'rgba(255, 210, 106, 0.8)';
+    ctx.shadowBlur = 12;
+    var hitL = geo.xBounds(geo.hitY, 0);
+    var hitR = geo.xBounds(geo.hitY, N_LANES - 1);
+    ctx.beginPath();
+    ctx.moveTo(hitL.x0 - 4, geo.hitY);
+    ctx.lineTo(hitR.x1 + 4, geo.hitY);
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    /* hit pads labeled by string */
+    var cur = currentNote();
+    var targetLane = cur ? NOTE[cur.key].lane : -1;
+    for (var p = 0; p < N_LANES; p++) {
+      var b = geo.xBounds(geo.hitY, p);
+      var used = !!usedLanes[p];
+      var padW = b.laneW * 0.86;
+      var padH = 14;
+      var x = b.mid - padW / 2;
+      var y = geo.hitY - padH / 2;
+      var glow = (p === targetLane && (state === 'playing' || state === 'preview'));
+      ctx.beginPath();
+      roundRect(ctx, x, y, padW, padH, 6);
+      if (glow) ctx.fillStyle = STRINGS[p].color;
+      else ctx.fillStyle = hexAlpha(STRINGS[p].color, used ? 0.45 : 0.20);
+      ctx.fill();
+      ctx.lineWidth = glow ? 3 : 1;
+      ctx.strokeStyle = used || glow ? '#fff' : 'rgba(255,255,255,0.4)';
+      ctx.stroke();
+      /* string name always sits below the hit line, so a note on the pad cannot hide it */
+      var lb = geo.xBounds(cssH - 8, p);
+      ctx.fillStyle = glow ? STRINGS[p].color : (used ? 'rgba(255,255,255,0.95)' : 'rgba(255,255,255,0.5)');
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      var padFont = Math.max(10, Math.min(15, lb.laneW / 5));
+      ctx.font = 'bold ' + padFont + 'px Trebuchet MS, sans-serif';
+      ctx.fillText(STRINGS[p].name, lb.mid, cssH - 22);
+    }
+
+    /* upcoming / current notes */
+    var minBeat = playhead - 1.2;
+    var maxBeat = playhead + LOOKAHEAD_BEATS + 0.2;
+    for (var i = 0; i < SONG.length; i++) {
+      var n = SONG[i];
+      if (n.startBeat < minBeat || n.startBeat > maxBeat) continue;
+      if (i < index && state !== 'preview') continue;
+      var yN = beatToY(n.startBeat, playhead, geo);
+      if (yN < geo.topY - 20 || yN > cssH + 20) continue;
+      var info = NOTE[n.key];
+      var xb = geo.xBounds(yN, info.lane);
+      var tNorm = (yN - geo.topY) / Math.max(1, geo.hitY - geo.topY);
+      tNorm = Math.max(0, Math.min(1.15, tNorm));
+      var w = xb.laneW * (0.62 + 0.28 * tNorm);
+      var hN = 28 + 16 * tNorm;
+      var isCurrent = (i === index && state !== 'idle');
+      var waiting = isCurrent && state === 'playing' && mode === 'wait' && Math.abs(playhead - n.startBeat) < 0.05;
+      var pulse = waiting ? 1 + 0.08 * Math.sin(performance.now() / 140) : 1;
+      /* sit the gem on the hit line, not across it, so string labels stay clear */
+      drawGem(ctx, xb.mid, yN - hN * pulse * 0.28, w * pulse, hN * pulse, info, isCurrent, tNorm);
+    }
+
+    /* particles */
+    for (var k = particles.length - 1; k >= 0; k--) {
+      var q = particles[k];
+      q.age += dt;
+      q.x += q.vx * dt;
+      q.y += q.vy * dt;
+      q.vy += 420 * dt;
+      var a = 1 - q.age / q.life;
+      if (a <= 0) { particles.splice(k, 1); continue; }
+      ctx.globalAlpha = a;
+      ctx.fillStyle = q.color;
+      if (q.kind === 'star') {
+        drawStar(ctx, q.x, q.y, 5, q.r, q.r / 2);
+        ctx.fill();
+      } else {
+        ctx.beginPath();
+        ctx.arc(q.x, q.y, q.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  function drawGem(c, cx, cy, w, h, info, isCurrent, tNorm) {
+    var x = cx - w / 2, y = cy - h / 2;
+    c.save();
+    if (isCurrent) {
+      c.shadowColor = info.color;
+      c.shadowBlur = 16;
+    }
+    c.beginPath();
+    roundRect(c, x, y, w, h, Math.min(14, h / 3));
+    c.fillStyle = info.color;
+    c.fill();
+    c.lineWidth = isCurrent ? 3 : 1.5;
+    c.strokeStyle = 'rgba(255,255,255,0.9)';
+    c.stroke();
+    c.shadowBlur = 0;
+    /* shine */
+    c.beginPath();
+    roundRect(c, x + 3, y + 3, w * 0.5, h * 0.28, 6);
+    c.fillStyle = 'rgba(255,255,255,0.35)';
+    c.fill();
+    var fontBig = Math.max(18, Math.min(44, h * 0.62));
+    var fontSm = Math.max(9, fontBig * 0.34);
+    c.fillStyle = '#1a1630';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.font = 'bold ' + fontBig + 'px Trebuchet MS, sans-serif';
+    var fingerStr = String(info.fingerNum);
+    c.fillText(fingerStr, cx, cy - (tNorm > 0.4 ? fontSm * 0.7 : 0));
+    if (tNorm > 0.4 && h > 30) {
+      c.font = 'bold ' + fontSm + 'px Trebuchet MS, sans-serif';
+      var sub = info.fingerNum === 0 ? (info.name + ' · leer') : info.name;
+      c.fillText(sub, cx, cy + fontBig * 0.42);
+    }
+    c.restore();
+  }
+
+  function roundRect(c, x, y, w, h, r) {
+    var rr = Math.min(r, w / 2, h / 2);
+    c.moveTo(x + rr, y);
+    c.arcTo(x + w, y, x + w, y + h, rr);
+    c.arcTo(x + w, y + h, x, y + h, rr);
+    c.arcTo(x, y + h, x, y, rr);
+    c.arcTo(x, y, x + w, y, rr);
+    c.closePath();
+  }
+  function drawStar(c, x, y, tips, rOut, rIn) {
+    c.beginPath();
+    for (var i = 0; i < tips * 2; i++) {
+      var r = i % 2 === 0 ? rOut : rIn;
+      var a = -Math.PI / 2 + i * Math.PI / tips;
+      var px = x + Math.cos(a) * r, py = y + Math.sin(a) * r;
+      if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
+    }
+    c.closePath();
+  }
+  function hexAlpha(hex, a) {
+    var n = hex.replace('#','');
+    var r = parseInt(n.slice(0,2),16), g = parseInt(n.slice(2,4),16), b = parseInt(n.slice(4,6),16);
+    return 'rgba(' + r + ',' + g + ',' + b + ',' + a + ')';
+  }
+
+  /* -------------------- game loop -------------------- */
+  function resetGame(keepOverlay) {
+    stopPreview();
+    index = 0;
+    playhead = -2;
+    holdAcc = 0;
+    stars = 0;
+    score = 0;
+    combo = 0;
+    judged = {};
+    state = 'idle';
+    particles = [];
+    flashLane = -1;
+    setHint(SONG[0]);
+    updateHud();
+    if (!keepOverlay) {
+      overlayDone.classList.add('hidden');
+      overlayStart.classList.remove('hidden');
+    }
+  }
+
+  function startPlaying() {
+    stopPreview();
+    overlayStart.classList.add('hidden');
+    overlayDone.classList.add('hidden');
+    index = 0;
+    playhead = -2;
+    holdAcc = 0;
+    stars = 0;
+    score = 0;
+    combo = 0;
+    judged = {};
+    state = 'playing';
+    $('btn-preview').textContent = '🔊 Vorspielen';
+    setHint(SONG[0]);
+    updateHud();
+  }
+
+  function finishSong() {
+    state = 'done';
+    index = SONG.length;
+    setHint(null);
+    updateHud();
+    playFanfare();
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    spawnBurst(canvas.width / dpr / 2, canvas.height / dpr / 2, '#ffd23f');
+    spawnBurst(canvas.width / dpr / 2 - 80, canvas.height / dpr / 2, '#ff5a5f');
+    spawnBurst(canvas.width / dpr / 2 + 80, canvas.height / dpr / 2, '#4cc9f0');
+    var starStr, title, text;
+    if (mode === 'wait') {
+      starStr = '⭐⭐⭐';
+      title = 'Bravo!';
+      text = 'Du hast das ganze Lied auf dem Cello gespielt – ' + currentSong().title + '!';
+    } else {
+      var maxScore = SONG.length * 150;
+      var ratio = score / maxScore;
+      var ns = ratio >= 0.85 ? 3 : ratio >= 0.6 ? 2 : ratio >= 0.3 ? 1 : 0;
+      starStr = '⭐'.repeat(ns) + '☆'.repeat(3 - ns);
+      title = ns >= 3 ? 'Fantastisch!' : ns >= 2 ? 'Fein gespielt!' : ns >= 1 ? 'Guter Anfang!' : 'Nochmal versuchen?';
+      text = 'Rhythmus-Modus: ' + score + ' Punkte. Du hast ' + stars + ' von ' + SONG.length + ' Tönen getroffen.';
+    }
+    $('done-stars').textContent = starStr;
+    $('done-title').textContent = title;
+    $('done-text').textContent = text;
+    overlayDone.classList.remove('hidden');
+  }
+
+  function succeedCurrent(quality) {
+    var cur = currentNote();
+    if (!cur) return;
+    var info = NOTE[cur.key];
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var cssW = canvas.width / dpr, cssH = canvas.height / dpr;
+    var geo = laneGeometry(cssW, cssH);
+    var xb = geo.xBounds(geo.hitY, info.lane);
+    spawnBurst(xb.mid, geo.hitY, info.color);
+    flashLane = info.lane;
+    flashUntil = performance.now() + 350;
+    playChime();
+    showToast(celebrateWords[cur.index % celebrateWords.length]);
+    stars += 1;
+    var add = quality === 'perfect' ? 150 : quality === 'good' ? 100 : 120;
+    if (mode === 'rhythm' && combo >= 4) add += 20;
+    score += add;
+    combo += 1;
+    index += 1;
+    holdAcc = 0;
+    updateHud();
+    if (index >= SONG.length) {
+      finishSong();
+    } else {
+      setHint(SONG[index]);
+    }
+  }
+
+  function missCurrent() {
+    combo = 0;
+    judged[index] = 'miss';
+    index += 1;
+    holdAcc = 0;
+    updateHud();
+    if (index >= SONG.length) finishSong();
+    else setHint(SONG[index]);
+  }
+
+  function tick(ts) {
+    raf = requestAnimationFrame(tick);
+    if (!lastTs) lastTs = ts;
+    var dt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+
+    if (uiMode === 'tuner') {
+      updateTuner();
+      return;
+    }
+
+    var cur = currentNote();
+    var targetFreq = cur ? NOTE[cur.key].freq : null;
+    var det = (micOk && (state === 'playing' || state === 'preview' || state === 'idle'))
+      ? readPitch(targetFreq) : null;
+    detected = det;
+    updateMeter(det, state === 'playing' ? targetFreq : null);
+
+    if (state === 'playing' && cur) {
+      if (mode === 'wait') {
+        /* advance playhead until it reaches the current note, then wait */
+        if (playhead < cur.startBeat) {
+          var approachBps = currentBpm() / 60;
+          playhead = Math.min(cur.startBeat, playhead + dt * approachBps);
+        } else {
+          playhead = cur.startBeat;
+          if (det && Math.abs(det.centsTarget) <= tolerance) {
+            holdAcc += dt;
+            if (holdAcc >= HOLD_SEC) {
+              var q = Math.abs(det.centsTarget) <= 15 ? 'perfect' : 'good';
+              succeedCurrent(q);
+            }
+          } else {
+            holdAcc = Math.max(0, holdAcc - dt * 2);
+          }
+        }
+      } else {
+        /* rhythm mode: playhead runs at tempo */
+        var bps = currentBpm() / 60;
+        playhead += dt * bps;
+        var windowHit = 0.35; /* beats */
+        /* score when the note is at the line */
+        if (!judged[cur.index] && playhead >= cur.startBeat - windowHit) {
+          if (det && Math.abs(det.centsTarget) <= tolerance) {
+            judged[cur.index] = 'hit';
+            var q2 = (Math.abs(playhead - cur.startBeat) < 0.12 && Math.abs(det.centsTarget) <= 15) ? 'perfect' : 'good';
+            succeedCurrent(q2);
+          }
+        }
+        if (cur && playhead > cur.startBeat + windowHit && !judged[cur.index]) {
+          missCurrent();
+        }
+      }
+    } else if (state === 'idle' && !demoMode) {
+      /* gentle idle drift so the start screen looks alive */
+      playhead = -0.4 + 0.25 * Math.sin(ts / 1800);
+    } else if (state === 'done') {
+      /* keep last notes at rest */
+    }
+
+    drawHighway(dt);
+  }
+
+  /* -------------------- vorspielen -------------------- */
+  function vorspielen() {
+    if (state === 'preview') {
+      stopPreview();
+      state = 'idle';
+      playhead = -2;
+      index = 0;
+      overlayStart.classList.remove('hidden');
+      setHint(SONG[0]);
+      return;
+    }
+    stopPreview();
+    overlayStart.classList.add('hidden');
+    overlayDone.classList.add('hidden');
+    state = 'preview';
+    index = 0;
+    $('btn-preview').textContent = '⏹ Stopp';
+    var ac = getAudioCtx();
+    if (ac.state === 'suspended') ac.resume();
+    var bps = currentBpm() / 60;
+    var previewStartBeat = -1.2;
+    var t0audio = ac.currentTime + 0.2;
+    playhead = previewStartBeat;
+    setHint(SONG[0]);
+    for (var j = 0; j < SONG.length; j++) {
+      var n = SONG[j];
+      var tNote = t0audio + (n.startBeat - previewStartBeat) / bps;
+      var dur = n.beats / bps * 0.92;
+      playTone(NOTE[n.key].freq, dur, tNote, 0.15, true);
+    }
+    function previewTick() {
+      if (state !== 'preview') return;
+      playhead = previewStartBeat + (audioCtx.currentTime - t0audio) * bps;
+      var k = 0;
+      for (; k < SONG.length; k++) {
+        if (playhead < SONG[k].startBeat + SONG[k].beats * 0.9) break;
+      }
+      if (k >= SONG.length) k = SONG.length - 1;
+      if (k !== index) {
+        index = k;
+        setHint(SONG[k]);
+        flashLane = NOTE[SONG[k].key].lane;
+        flashUntil = performance.now() + 240;
+      }
+      var last = SONG[SONG.length - 1];
+      if (audioCtx.currentTime > t0audio + (last.startBeat + last.beats - previewStartBeat) / bps + 0.4) {
+        state = 'idle';
+        index = 0;
+        playhead = -2;
+        $('btn-preview').textContent = '🔊 Vorspielen';
+        overlayStart.classList.remove('hidden');
+        setHint(SONG[0]);
+        updateHud();
+        return;
+      }
+      previewTimer.push(setTimeout(previewTick, 30));
+    }
+    previewTick();
+  }
+
+  /* -------------------- events -------------------- */
+  $('btn-start').addEventListener('click', async function () {
+    $('start-msg').textContent = 'Einen Moment…';
+    var ac = getAudioCtx();
+    if (ac.state === 'suspended') await ac.resume();
+    var ok = await setupMic();
+    if (!ok) {
+      $('start-msg').textContent = 'Ohne Mikrofon kann ich deine Töne nicht hören. Erlaube das Mikrofon und versuch’s nochmal. Vorspielen geht trotzdem.';
+      /* still allow starting? wait mode needs mic. Start anyway so they can switch to vorspielen, but warn. */
+    } else {
+      $('start-msg').textContent = '';
+    }
+    startPlaying();
+  });
+
+  $('btn-again').addEventListener('click', function () {
+    overlayDone.classList.add('hidden');
+    startPlaying();
+  });
+
+  $('btn-restart').addEventListener('click', function () {
+    if (state === 'idle') { resetGame(false); setHint(SONG[0]); return; }
+    overlayDone.classList.add('hidden');
+    startPlaying();
+  });
+
+  $('btn-preview').addEventListener('click', function () {
+    vorspielen();
+  });
+
+  document.querySelectorAll('input[name="mode"]').forEach(function (r) {
+    r.addEventListener('change', function () {
+      mode = this.value;
+    });
+  });
+  function applyTolerance() {
+    var sel = $('tol-select');
+    tolerance = parseInt(sel.value, 10);
+    var usable = 84; /* 8%..92% of the meter */
+    var width = (tolerance / METER_CENTS) * usable;
+    $('meter-zone').style.width = width + '%';
+  }
+  $('tol-select').addEventListener('change', applyTolerance);
+
+  window.addEventListener('resize', resizeCanvas);
+  window.addEventListener('orientationchange', function () { setTimeout(resizeCanvas, 200); });
+
+  var usedLanes = {};
+  function refreshUsedLanes() {
+    usedLanes = {};
+    for (var ui = 0; ui < SONG.length; ui++) usedLanes[NOTE[SONG[ui].key].lane] = true;
+  }
+  var uiMode = 'game'; /* game | tuner */
+  var TUNER_CENTS = 20; /* highlight window for open strings */
+  var OPEN_STRINGS = [
+    { id: 'C2', name: 'C', octave: 2, label: 'C2', stringName: 'C-Saite', freq: 65.4064, midi: 36, color: '#c77dff' },
+    { id: 'G2', name: 'G', octave: 2, label: 'G2', stringName: 'G-Saite', freq: 97.9989, midi: 43, color: '#6bcb77' },
+    { id: 'D3', name: 'D', octave: 3, label: 'D3', stringName: 'D-Saite', freq: 146.8324, midi: 50, color: '#ff9f1c' },
+    { id: 'A3', name: 'A', octave: 3, label: 'A3', stringName: 'A-Saite', freq: 220.0000, midi: 57, color: '#4cc9f0' }
+  ];
+
+  function bufferRms(input) {
+    var n = input.length, mean = 0, rms = 0, i, v;
+    for (i = 0; i < n; i++) mean += input[i];
+    mean /= n || 1;
+    for (i = 0; i < n; i++) { v = input[i] - mean; rms += v * v; }
+    return Math.sqrt(rms / (n || 1));
+  }
+
+  function fillTimeBuf() {
+    if (!analyser || !timeBuf) return false;
+    if (analyser.getFloatTimeDomainData) analyser.getFloatTimeDomainData(timeBuf);
+    else {
+      var bytes = new Uint8Array(analyser.fftSize);
+      analyser.getByteTimeDomainData(bytes);
+      for (var i = 0; i < bytes.length; i++) timeBuf[i] = (bytes[i] - 128) / 128;
+    }
+    return true;
+  }
+
+  function applySongChrome() {
+    var def = currentSong();
+    var subEl = $('song-sub');
+    if (subEl) subEl.textContent = uiMode === 'tuner' ? 'Stimmgerät' : def.title;
+    document.title = uiMode === 'tuner' ? 'Cello-Lern-App – Stimmgerät' : ('Cello-Lern-App – ' + def.title);
+    document.querySelectorAll('.song-btn').forEach(function (btn) {
+      if (btn.id === 'btn-tuner') btn.classList.toggle('on', uiMode === 'tuner');
+      else btn.classList.toggle('on', uiMode === 'game' && btn.getAttribute('data-song') === def.id);
+    });
+    refreshUsedLanes();
+  }
+  function selectSong(id, keepPlaying) {
+    if (!SONGS[id]) return;
+    stopPreview();
+    uiMode = 'game';
+    document.getElementById('app').classList.remove('tuner-on');
+    buildSong(id);
+    applySongChrome();
+    if (keepPlaying) startPlaying();
+    else resetGame(false);
+    updateHud();
+    resizeCanvas();
+  }
+  function enterTuner() {
+    stopPreview();
+    if (state === 'playing' || state === 'preview' || state === 'done') {
+      state = 'idle';
+      index = 0;
+      playhead = -2;
+    }
+    uiMode = 'tuner';
+    document.getElementById('app').classList.add('tuner-on');
+    overlayStart.classList.add('hidden');
+    overlayDone.classList.add('hidden');
+    applySongChrome();
+    $('tuner-hz').textContent = 'Mikrofon wird vorbereitet…';
+    $('tuner-mic-msg').textContent = '';
+    setupMic().then(function (ok) {
+      if (!ok) {
+        $('tuner-hz').textContent = 'Kein Mikrofon';
+        $('tuner-mic-msg').textContent = 'Bitte erlaube das Mikrofon, sonst kann ich keine Töne hören.';
+      } else {
+        $('tuner-hz').textContent = 'Spiel einen Ton';
+        $('tuner-mic-msg').textContent = '';
+      }
+    });
+  }
+  function initTunerStrings() {
+    var box = $('tuner-strings');
+    if (!box || box.childNodes.length) return;
+    OPEN_STRINGS.forEach(function (s) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'open-str';
+      b.id = 'open-' + s.id;
+      b.style.background = s.color;
+      b.innerHTML = '<strong>' + s.label + '</strong><small>' + s.stringName + ' leer</small>';
+      b.addEventListener('click', function () {
+        var ac = getAudioCtx();
+        if (ac.state === 'suspended') ac.resume();
+        playTone(s.freq, 1.3, ac.currentTime, 0.18);
+      });
+      box.appendChild(b);
+    });
+  }
+  function updateTuner() {
+    var rms = 0, res = null;
+    if (micOk && fillTimeBuf()) {
+      rms = bufferRms(timeBuf);
+      res = yinDetect(timeBuf, audioCtx.sampleRate, { minFreq: 60, maxFreq: 700, threshold: 0.15, rmsMin: 0.01 });
+    }
+    var level = Math.min(1, rms / 0.16);
+    $('tuner-level-bar').style.width = (level * 100) + '%';
+    var needle = $('tuner-needle');
+    var centsEl = $('tuner-cents');
+    if (!res) {
+      $('tuner-note').textContent = '—';
+      if (micOk) $('tuner-hz').textContent = rms > 0.004 ? 'Kein klarer Ton' : 'Ich höre nichts';
+      needle.style.left = '50%';
+      needle.classList.remove('good');
+      centsEl.textContent = '—';
+      centsEl.className = '';
+      OPEN_STRINGS.forEach(function (s) {
+        var el = $('open-' + s.id);
+        if (el) el.classList.remove('on');
+      });
+      return;
+    }
+    var named = noteNameFromFreq(res.freq);
+    $('tuner-note').textContent = named ? named.label : '—';
+    $('tuner-note').style.color = '#eef3fb';
+    $('tuner-hz').textContent = res.freq.toFixed(1) + ' Hz';
+    var cents = named ? named.cents : 0;
+    var clamped = Math.max(-50, Math.min(50, cents));
+    needle.style.left = (50 + (clamped / 50) * 42) + '%';
+    var inTune = Math.abs(cents) <= 15;
+    needle.classList.toggle('good', inTune);
+    if (inTune) { centsEl.textContent = 'Passt (' + (cents >= 0 ? '+' : '') + cents.toFixed(0) + ' Cent)'; centsEl.className = 'good'; }
+    else if (cents < 0) { centsEl.textContent = 'Zu tief (' + cents.toFixed(0) + ' Cent)'; centsEl.className = 'low'; }
+    else { centsEl.textContent = 'Zu hoch (+' + cents.toFixed(0) + ' Cent)'; centsEl.className = 'high'; }
+    OPEN_STRINGS.forEach(function (s) {
+      var f = snapOctave(res.freq, s.freq);
+      var c = Math.abs(centsBetween(f, s.freq));
+      var el = $('open-' + s.id);
+      if (el) el.classList.toggle('on', c <= TUNER_CENTS);
+    });
+  }
+  document.querySelectorAll('.song-btn[data-song]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      selectSong(this.getAttribute('data-song'), false);
+    });
+  });
+  $('btn-tuner').addEventListener('click', enterTuner);
+
+  /* boot */
+  var demoMode = false;
+  if (typeof location !== 'undefined') {
+    demoMode = /(?:\?|&)demo=1(?:&|$)/.test(location.search);
+    var sm = /(?:\?|&)song=([a-z]+)/.exec(location.search);
+    if (sm && SONGS[sm[1]]) buildSong(sm[1]);
+  }
+  initTunerStrings();
+  applySongChrome();
+  applyTolerance();
+  resizeCanvas();
+  setHint(SONG[0]);
+  updateHud();
+  if (typeof location !== 'undefined' && /(?:\?|&)tuner=1(?:&|$)/.test(location.search)) {
+    enterTuner();
+  } else if (demoMode) {
+    overlayStart.classList.add('hidden');
+    playhead = 0;
+    index = 0;
+    setHint(SONG[0]);
+  }
+  lastTs = 0;
+  raf = requestAnimationFrame(tick);
+
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
+</body>
+</html>
