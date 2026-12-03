@@ -104,9 +104,32 @@
     border-top: 1px solid var(--glass-border);
     background: rgba(7, 14, 36, .5);
   }
-  .song-picker { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .song-picker { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+  .song-select-wrap { position: relative; flex: 0 1 auto; min-width: 0; max-width: 100%; }
+  #song-select {
+    -webkit-appearance: none; appearance: none;
+    display: block; width: 100%; max-width: 100%;
+    font: inherit; font-size: 16px; font-weight: 700; line-height: 1.2;
+    color: var(--snow);
+    background: rgba(255,255,255,.1);
+    border: 1px solid var(--glass-border);
+    border-radius: 999px;
+    padding: 7px 34px 7px 14px;
+    margin: 0; min-height: 36px;
+    text-overflow: ellipsis; white-space: nowrap; overflow: hidden;
+    cursor: pointer; box-shadow: 0 2px 0 rgba(0,0,0,.18);
+  }
+  #song-select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  #song-select option { color: #12203a; background: #fff; }
+  .song-select-wrap::after {
+    content: ''; position: absolute; right: 14px; top: 50%;
+    width: 8px; height: 8px; margin-top: -6px;
+    border-right: 2px solid var(--accent); border-bottom: 2px solid var(--accent);
+    transform: rotate(45deg); pointer-events: none;
+  }
+  #app.tuner-on #song-select { opacity: .75; }
   .song-btn {
-    padding: 5px 12px; font-size: .82rem;
+    padding: 7px 14px; font-size: .9rem; min-height: 36px; flex-shrink: 0;
     background: rgba(255,255,255,.1); color: var(--snow);
     box-shadow: none; border: 1px solid var(--glass-border);
   }
@@ -114,7 +137,15 @@
     background: var(--accent); color: var(--ink);
     box-shadow: 0 3px 0 #3d6eaa;
   }
-  .song-btn.tuner-tab { margin-left: 8px; }
+  .title-block { min-width: 0; }
+  @media (max-width: 520px) {
+    header { flex-wrap: wrap; }
+    .title-block { flex: 1 1 100%; }
+    .stats { flex-wrap: nowrap; justify-content: flex-start; gap: 6px; }
+    .stats .pill { padding: 4px 10px; font-size: .82rem; }
+    .song-select-wrap { flex: 1 1 auto; }
+    #song-select { padding-left: 12px; }
+  }
   #app.tuner-on .mid,
   #app.tuner-on #progress-wrap,
   #app.tuner-on .stats,
@@ -305,9 +336,10 @@
     <div class="title-block">
       <h1 id="app-title">Cello-Lern-App</h1>
       <p id="song-sub">Morgen kommt der Weihnachtsmann</p>
-      <div class="song-picker" role="tablist" aria-label="Lied oder Stimmgerät">
-        <button type="button" class="song-btn on" data-song="weihnachtsmann">Weihnachtsmann</button>
-        <button type="button" class="song-btn" data-song="golden">Golden</button>
+      <div class="song-picker">
+        <div class="song-select-wrap">
+          <select id="song-select" aria-label="Lied auswählen"></select>
+        </div>
         <button type="button" class="song-btn tuner-tab" id="btn-tuner">Stimmgerät</button>
       </div>
     </div>
@@ -423,14 +455,21 @@
     A:   { name: 'A',   freq: 220.0000, midi: 57, stringId: 'A', stringName: 'A-Saite', fingerNum: 0, lane: 0, color: '#4cc9f0', noteColor: '#4cc9f0' },
     H:   { name: 'H',   freq: 246.9417, midi: 59, stringId: 'A', stringName: 'A-Saite', fingerNum: 1, lane: 0, color: '#4cc9f0', noteColor: '#b388ff' },
     C4:  { name: 'C',   freq: 261.6256, midi: 60, stringId: 'A', stringName: 'A-Saite', fingerNum: 2, lane: 0, color: '#4cc9f0', noteColor: '#ff8fab' },
-    D4:  { name: 'D',   freq: 293.6648, midi: 62, stringId: 'A', stringName: 'A-Saite', fingerNum: 4, lane: 0, color: '#4cc9f0', noteColor: '#ff5a5f' }
+    D4:  { name: 'D',   freq: 293.6648, midi: 62, stringId: 'A', stringName: 'A-Saite', fingerNum: 4, lane: 0, color: '#4cc9f0', noteColor: '#ff5a5f' },
+    /* extra first-position notes for the additional songs */
+    G2:  { name: 'G',   freq: midiToFreq(43), midi: 43, stringId: 'G', stringName: 'G-Saite', fingerNum: 0, lane: 2, color: '#6bcb77', noteColor: '#6bcb77' },
+    A2:  { name: 'A',   freq: midiToFreq(45), midi: 45, stringId: 'G', stringName: 'G-Saite', fingerNum: 1, lane: 2, color: '#6bcb77', noteColor: '#4cc9f0' },
+    H2:  { name: 'H',   freq: midiToFreq(47), midi: 47, stringId: 'G', stringName: 'G-Saite', fingerNum: 3, lane: 2, color: '#6bcb77', noteColor: '#b388ff' },
+    C3:  { name: 'C',   freq: midiToFreq(48), midi: 48, stringId: 'G', stringName: 'G-Saite', fingerNum: 4, lane: 2, color: '#6bcb77', noteColor: '#ff8fab' },
+    F3:  { name: 'F',   freq: midiToFreq(53), midi: 53, stringId: 'D', stringName: 'D-Saite', fingerNum: 2, lane: 1, color: '#ff9f1c', noteColor: '#7bdff2' },
+    Cis4:{ name: 'Cis', freq: midiToFreq(61), midi: 61, stringId: 'A', stringName: 'A-Saite', fingerNum: 3, lane: 0, color: '#4cc9f0', noteColor: '#ffb703' }
   };
 
   var GERMAN = ['C','Cis','D','Dis','E','F','Fis','G','Gis','A','B','H'];
 
-  /* Beginner cello arrangement of the Golden (HUNTR/X) chorus hook:
-     attested contour E–G–C–B–D–G–E–D | F#–A–D–C–B and the "golden" riff D–D–D–D–C–C–C–B,
-     placed in first position (D3–D4). C natural uses finger 2 on the A string. */
+  /* All songs are extra-easy children's arrangements for a 1/4 cello, first position only.
+     Each phrase is a list of [noteKey, beats]. One beat = one counted step on the highway; the bpm is fixed per song.
+     Melodies are transposed into cello-friendly keys (mostly D/A strings, some G string); no lyrics for copyrighted songs. */
   var SONGS = {
     weihnachtsmann: {
       id: 'weihnachtsmann',
@@ -460,21 +499,130 @@
         ]}
       ]
     },
+    /* Golden (HUNTR/X): E-minor / G-major tune, taken one octave down so it sits in first position.
+       Opening ooh-riff (A A H H C H A G), the first verse line ("I was a ghost, I was alone": G A H H G A H H D),
+       then the chorus hook (H H D D A, then D D D D C C C H twice). */
     golden: {
       id: 'golden',
       title: 'Golden',
       heading: 'Golden',
       subtitle: 'Golden',
-      bpm: 92,
+      bpm: 80,
       showLyrics: false,
       phrases: [
-        { lyric: '', notes: [['E',1],['G',1],['C4',1],['H',1],['D4',1],['G',1],['E',1],['D',2]] },
-        { lyric: '', notes: [['Fis',1],['A',1],['D4',1],['C4',1],['H',2]] },
+        { lyric: '', notes: [['A',1],['A',1],['H',1],['H',1],['C4',1],['H',1],['A',1],['G',2]] },
+        { lyric: '', notes: [['G',1],['A',1],['H',1],['H',2],['G',1],['A',1],['H',1],['H',2],['D4',2]] },
+        { lyric: '', notes: [['H',1],['H',1],['D4',1],['D4',1],['A',2]] },
         { lyric: '', notes: [['D4',1],['D4',1],['D4',1],['D4',1],['C4',1],['C4',1],['C4',1],['H',2]] },
         { lyric: '', notes: [['D4',1],['D4',1],['D4',1],['D4',1],['C4',1],['C4',1],['C4',1],['H',2]] }
       ]
+    },
+    /* Hallelujah (Leonard Cohen) – chorus tune, D major (F# A B B B A F# F# | F# A B B B A F# G F# | E D). */
+    hallelujah: {
+      id: 'hallelujah',
+      title: 'Hallelujah',
+      heading: 'Hallelujah',
+      subtitle: 'Hallelujah',
+      bpm: 90,
+      showLyrics: false,
+      phrases: [
+        { lyric: '', notes: [['Fis',2],['A',1],['H',2],['H',4],['H',2],['A',1],['Fis',2],['Fis',4]] },
+        { lyric: '', notes: [['Fis',2],['A',1],['H',2],['H',4],['H',2],['A',1],['Fis',2],['G',1],['Fis',2]] },
+        { lyric: '', notes: [['E',4],['D',4]] },
+        { lyric: '', notes: [['Fis',2],['A',1],['H',2],['H',4],['H',2],['A',1],['Fis',2],['Fis',4]] },
+        { lyric: '', notes: [['Fis',2],['A',1],['H',2],['H',4],['H',2],['A',1],['Fis',2],['G',1],['Fis',2]] },
+        { lyric: '', notes: [['E',4],['D',6]] }
+      ]
+    },
+    /* Somewhere Over the Rainbow – main tune in D major, tonic D3 with the octave jump up to D4. */
+    rainbow: {
+      id: 'rainbow',
+      title: 'Somewhere Over the Rainbow',
+      heading: 'Somewhere Over the Rainbow',
+      subtitle: 'Somewhere Over the Rainbow',
+      bpm: 72,
+      showLyrics: false,
+      phrases: [
+        { lyric: '', notes: [['D',2],['D4',2],['Cis4',1],['A',1],['H',1],['Cis4',1],['D4',3]] },
+        { lyric: '', notes: [['D',2],['H',2],['A',4]] },
+        { lyric: '', notes: [['D',2],['D4',2],['Cis4',1],['A',1],['H',1],['Cis4',1],['D4',3]] },
+        { lyric: '', notes: [['D',2],['H',2],['A',4]] },
+        { lyric: '', notes: [['D',2],['H',2],['A',2],['Fis',1],['G',1],['A',1],['H',1]] },
+        { lyric: '', notes: [['D',2],['D4',2],['Cis4',1],['A',1],['H',1],['Cis4',1],['D4',4]] }
+      ]
+    },
+    /* Schwanensee (Tchaikovsky, Swan Theme): B minor moved down a fifth to E minor. Eighth-note grid, 8 beats per bar. */
+    schwanensee: {
+      id: 'schwanensee',
+      title: 'Schwanensee (Thema)',
+      heading: 'Schwanensee (Thema)',
+      subtitle: 'Schwanensee (Thema)',
+      bpm: 100,
+      showLyrics: false,
+      phrases: [
+        { lyric: '', notes: [['H',3],['E',1],['Fis',1],['G',1],['A',2]] },
+        { lyric: '', notes: [['H',3],['G',1],['H',3],['G',1]] },
+        { lyric: '', notes: [['H',3],['E',1],['G',1],['E',1],['C3',1],['G',1]] },
+        { lyric: '', notes: [['E',5],['A',1],['G',1],['Fis',1]] },
+        { lyric: '', notes: [['H',3],['E',1],['Fis',1],['G',1],['A',2]] },
+        { lyric: '', notes: [['H',3],['G',1],['H',3],['G',1]] },
+        { lyric: '', notes: [['H',3],['E',1],['G',1],['E',1],['C3',1],['G',1]] },
+        { lyric: '', notes: [['E',4],['E',4]] }
+      ]
+    },
+    /* Kanon in D (Pachelbel) – the famous violin line, moved to G major so it fits first position (B A G F# E D E F# | G F# E D C B C A). */
+    kanon: {
+      id: 'kanon',
+      title: 'Kanon in D',
+      heading: 'Kanon in D',
+      subtitle: 'Kanon in D',
+      bpm: 66,
+      showLyrics: false,
+      phrases: [
+        { lyric: '', notes: [['H',1],['A',1],['G',1],['Fis',1],['E',1],['D',1],['E',1],['Fis',1]] },
+        { lyric: '', notes: [['G',1],['Fis',1],['E',1],['D',1],['C3',1],['H2',1],['C3',1],['A2',1]] },
+        { lyric: '', notes: [['H',1],['A',1],['G',1],['Fis',1],['E',1],['D',1],['E',1],['Fis',1]] },
+        { lyric: '', notes: [['G',1],['Fis',1],['E',1],['D',1],['C3',1],['H2',1],['C3',1],['A2',1]] },
+        { lyric: '', notes: [['G2',4]] }
+      ]
+    },
+    /* Stille Nacht (Gruber) – G major, 6/8 simplified onto an eighth-note grid (6 beats per bar). */
+    stillenacht: {
+      id: 'stillenacht',
+      title: 'Stille Nacht',
+      heading: 'Stille Nacht',
+      subtitle: 'Stille Nacht',
+      bpm: 80,
+      showLyrics: false,
+      phrases: [
+        { lyric: '', notes: [['D',1],['E',1],['D',1],['H2',3]] },
+        { lyric: '', notes: [['D',1],['E',1],['D',1],['H2',3]] },
+        { lyric: '', notes: [['A',2],['A',1],['Fis',3]] },
+        { lyric: '', notes: [['G',2],['G',1],['D',3]] },
+        { lyric: '', notes: [['E',2],['E',1],['G',1],['Fis',1],['E',1]] },
+        { lyric: '', notes: [['D',1],['E',1],['D',1],['H2',3]] },
+        { lyric: '', notes: [['A',2],['A',1],['C4',1],['A',1],['Fis',1]] },
+        { lyric: '', notes: [['G',2],['H',1],['G',1],['D',1],['H2',1]] },
+        { lyric: '', notes: [['D',1],['C3',1],['A2',1],['G2',3]] }
+      ]
+    },
+    /* Es ist ein Ros entsprungen – melody in C major (original F), tonic C3 on the G string. Praetorius' tune, public domain. */
+    ros: {
+      id: 'ros',
+      title: 'Es ist ein Ros entsprungen',
+      heading: 'Es ist ein Ros entsprungen',
+      subtitle: 'Es ist ein Ros entsprungen',
+      bpm: 76,
+      showLyrics: false,
+      phrases: [
+        { lyric: '', notes: [['G',2],['G',1],['G',1],['A',1],['G',1],['G',2],['E',2],['F3',2],['E',1],['D',2],['C3',2],['H2',1],['C3',2]] },
+        { lyric: '', notes: [['E',1],['D',1],['H2',1],['C3',1],['A2',1],['G2',2]] },
+        { lyric: '', notes: [['G',2],['G',1],['G',1],['A',1],['G',1],['G',2],['E',2],['F3',2],['E',1],['D',2],['C3',2],['H2',1],['C3',4]] }
+      ]
     }
   };
+  var SONG_ORDER = ['weihnachtsmann', 'golden', 'hallelujah', 'rainbow', 'schwanensee', 'kanon', 'stillenacht', 'ros'];
+  var DEFAULT_SONG_ID = 'weihnachtsmann';
 
   var currentSongId = 'weihnachtsmann';
   var PHRASES = [];
@@ -630,6 +778,7 @@
     SONG: SONG,
     PHRASES: PHRASES,
     SONGS: SONGS,
+    SONG_ORDER: SONG_ORDER,
     GERMAN: GERMAN,
     midiToFreq: midiToFreq,
     freqToMidi: freqToMidi,
@@ -1612,11 +1761,41 @@
     var subEl = $('song-sub');
     if (subEl) subEl.textContent = uiMode === 'tuner' ? 'Stimmgerät' : def.title;
     document.title = uiMode === 'tuner' ? 'Cello-Lern-App – Stimmgerät' : ('Cello-Lern-App – ' + def.title);
-    document.querySelectorAll('.song-btn').forEach(function (btn) {
-      if (btn.id === 'btn-tuner') btn.classList.toggle('on', uiMode === 'tuner');
-      else btn.classList.toggle('on', uiMode === 'game' && btn.getAttribute('data-song') === def.id);
-    });
+    var tunerBtn = $('btn-tuner');
+    if (tunerBtn) tunerBtn.classList.toggle('on', uiMode === 'tuner');
+    syncSongSelect();
     refreshUsedLanes();
+  }
+  var tunerPlaceholder = null;
+  function buildSongSelect() {
+    var sel = $('song-select');
+    if (!sel) return;
+    sel.innerHTML = '';
+    SONG_ORDER.forEach(function (id) {
+      var o = document.createElement('option');
+      o.value = id;
+      o.textContent = SONGS[id].title;
+      sel.appendChild(o);
+    });
+    sel.value = currentSongId;
+  }
+  /* In tuner mode the dropdown shows a "Stimmgerät" entry, so picking the current song again still fires a change. */
+  function syncSongSelect() {
+    var sel = $('song-select');
+    if (!sel) return;
+    if (uiMode === 'tuner') {
+      if (!tunerPlaceholder) {
+        tunerPlaceholder = document.createElement('option');
+        tunerPlaceholder.value = '__tuner';
+        tunerPlaceholder.textContent = 'Stimmgerät';
+        tunerPlaceholder.disabled = true;
+      }
+      if (tunerPlaceholder.parentNode !== sel) sel.insertBefore(tunerPlaceholder, sel.firstChild);
+      sel.value = '__tuner';
+    } else {
+      if (tunerPlaceholder && tunerPlaceholder.parentNode === sel) sel.removeChild(tunerPlaceholder);
+      sel.value = currentSongId;
+    }
   }
   function selectSong(id, keepPlaying) {
     if (!SONGS[id]) return;
@@ -1715,10 +1894,11 @@
       if (el) el.classList.toggle('on', c <= TUNER_CENTS);
     });
   }
-  document.querySelectorAll('.song-btn[data-song]').forEach(function (btn) {
-    btn.addEventListener('click', function () {
-      selectSong(this.getAttribute('data-song'), false);
-    });
+  buildSongSelect();
+  $('song-select').addEventListener('change', function () {
+    var id = this.value;
+    if (SONGS[id]) selectSong(id, false);
+    this.blur();
   });
   $('btn-tuner').addEventListener('click', enterTuner);
 
