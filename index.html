@@ -39,7 +39,7 @@
   body { padding: var(--safe-t) 0 var(--safe-b); }
   #app {
     position: relative; z-index: 1;
-    height: 100dvh; height: 100vh;
+    height: 100%;
     display: flex; flex-direction: column;
     padding: 8px 12px 10px;
     max-width: 1100px; margin: 0 auto;
@@ -285,6 +285,14 @@
     100% { opacity: 0; transform: translate(-50%, -70%) scale(1); }
   }
   .mic-warn { color: #ffd23f; font-size: .85rem; min-height: 1.1em; }
+  #start-overlay.minimal .modal {
+    padding: 18px 20px 16px;
+    max-width: 280px;
+  }
+  #start-overlay.minimal #start-star,
+  #start-overlay.minimal #start-tutorial,
+  #start-overlay.minimal #start-tip { display: none; }
+  #start-overlay.minimal #start-title { font-size: 1.25rem; margin: 0 0 14px; }
   @media (max-height: 640px) {
     .title-block p { display: none; }
     #app { padding: 4px 8px 6px; }
@@ -328,13 +336,13 @@
         </aside>
         <div class="toast" id="toast"></div>
         <div class="overlay" id="start-overlay">
-          <div class="modal">
-            <div class="big-star">🎻</div>
-            <h2>Komm, wir spielen!</h2>
-            <p>Die bunten Noten fallen nach unten. Spiele den Ton auf dem Cello, bis er grün aufleuchtet. Im Warte-Modus haben die Noten ganz viel Geduld.</p>
+          <div class="modal" id="start-modal">
+            <div class="big-star" id="start-star">🎻</div>
+            <h2 id="start-title">Komm, wir spielen!</h2>
+            <p id="start-tutorial">Die bunten Noten fallen nach unten. Spiele den Ton auf dem Cello, bis er grün aufleuchtet. Im Warte-Modus haben die Noten ganz viel Geduld.</p>
             <button type="button" id="btn-start">Los geht’s!</button>
             <p class="mic-warn" id="start-msg" style="margin-top:12px"></p>
-            <p style="margin:10px 0 0;font-size:.75rem;color:#9aa6c8;line-height:1.4">Tipp: In Chrome kannst du diese Datei einfach öffnen. Am iPad braucht das Mikrofon eine Seite mit https.</p>
+            <p id="start-tip" style="margin:10px 0 0;font-size:.75rem;color:#9aa6c8;line-height:1.4">Tipp: In Chrome kannst du diese Datei einfach öffnen. Am iPad braucht das Mikrofon eine Seite mit https.</p>
           </div>
         </div>
         <div class="overlay hidden" id="done-overlay">
@@ -655,9 +663,13 @@
 
   var audioCtx = null;
   var micStream = null;
+  var micSource = null;
+  var micSetupPromise = null;
   var analyser = null;
   var timeBuf = null;
   var micOk = false;
+  var sessionUnlocked = false;
+  var TUTORIAL_KEY = 'cello_tutorial_seen';
 
   var mode = 'wait';
   var state = 'idle'; /* idle | playing | preview | done */
@@ -680,6 +692,39 @@
   var celebrateWords = ['Super!', 'Genau!', 'Toll!', 'Weiter so!', 'Prima!', 'Klasse!', 'Ja!'];
 
   function $(id) { return document.getElementById(id); }
+
+  function hasSeenTutorial() {
+    try { return localStorage.getItem(TUTORIAL_KEY) === '1'; }
+    catch (err) { return false; }
+  }
+  function markTutorialSeen() {
+    try { localStorage.setItem(TUTORIAL_KEY, '1'); }
+    catch (err) {}
+  }
+  function applyStartOverlayMode(kind) {
+    if (kind === 'hidden') {
+      overlayStart.classList.add('hidden');
+      overlayStart.classList.remove('minimal');
+      return;
+    }
+    overlayStart.classList.remove('hidden');
+    var title = $('start-title');
+    if (kind === 'minimal') {
+      overlayStart.classList.add('minimal');
+      if (title) title.textContent = 'Bereit?';
+    } else {
+      overlayStart.classList.remove('minimal');
+      if (title) title.textContent = 'Komm, wir spielen!';
+    }
+  }
+  function showStartIfNeeded() {
+    if (sessionUnlocked) {
+      applyStartOverlayMode('hidden');
+      return false;
+    }
+    applyStartOverlayMode(hasSeenTutorial() ? 'minimal' : 'tutorial');
+    return true;
+  }
 
   /* snowflakes in the page background */
   /* staff drawing */
@@ -837,33 +882,74 @@
     if ($('btn-preview')) $('btn-preview').textContent = '🔊 Vorspielen';
   }
 
-  async function setupMic() {
-    if (micOk && analyser) return true;
+  function micStreamLive() {
+    if (!micStream) return false;
+    var tracks = micStream.getAudioTracks ? micStream.getAudioTracks() : micStream.getTracks();
+    for (var i = 0; i < tracks.length; i++) {
+      if (tracks[i].kind && tracks[i].kind !== 'audio') continue;
+      if (tracks[i].readyState === 'live') return true;
+    }
+    return false;
+  }
+
+  async function micPermissionGranted() {
     try {
-      var ac = getAudioCtx();
-      if (ac.state === 'suspended') await ac.resume();
-      var stream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          echoCancellation: false,
-          autoGainControl: false,
-          noiseSuppression: false,
-          channelCount: 1
-        }
-      });
-      micStream = stream;
-      var src = ac.createMediaStreamSource(stream);
-      analyser = ac.createAnalyser();
-      analyser.fftSize = 4096;
-      analyser.smoothingTimeConstant = 0;
-      timeBuf = new Float32Array(analyser.fftSize);
-      src.connect(analyser);
-      micOk = true;
-      return true;
+      if (!navigator.permissions || !navigator.permissions.query) return false;
+      var st = await navigator.permissions.query({ name: 'microphone' });
+      return st && st.state === 'granted';
     } catch (err) {
-      micOk = false;
-      console.warn('Mikrofon nicht verfügbar:', err);
       return false;
     }
+  }
+
+  function maybeSetupMicIfGranted() {
+    if (micOk || micSetupPromise) return;
+    micPermissionGranted().then(function (granted) {
+      if (granted) setupMic();
+    });
+  }
+
+  async function setupMic() {
+    if (micOk && analyser && micStreamLive()) return true;
+    if (micSetupPromise) return micSetupPromise;
+    micSetupPromise = (async function () {
+      try {
+        var ac = getAudioCtx();
+        if (ac.state === 'suspended') await ac.resume();
+        if (!micStreamLive()) {
+          micStream = await navigator.mediaDevices.getUserMedia({
+            audio: {
+              echoCancellation: false,
+              autoGainControl: false,
+              noiseSuppression: false,
+              channelCount: 1
+            }
+          });
+          micSource = ac.createMediaStreamSource(micStream);
+          analyser = ac.createAnalyser();
+          analyser.fftSize = 4096;
+          analyser.smoothingTimeConstant = 0;
+          timeBuf = new Float32Array(analyser.fftSize);
+          micSource.connect(analyser);
+        } else if (!analyser || !micSource) {
+          micSource = ac.createMediaStreamSource(micStream);
+          analyser = ac.createAnalyser();
+          analyser.fftSize = 4096;
+          analyser.smoothingTimeConstant = 0;
+          timeBuf = new Float32Array(analyser.fftSize);
+          micSource.connect(analyser);
+        }
+        micOk = true;
+        return true;
+      } catch (err) {
+        micOk = false;
+        console.warn('Mikrofon nicht verfügbar:', err);
+        return false;
+      }
+    })();
+    var ok = await micSetupPromise;
+    if (!ok) micSetupPromise = null;
+    return ok;
   }
 
   function readPitch(targetFreq) {
@@ -1228,7 +1314,7 @@
     updateHud();
     if (!keepOverlay) {
       overlayDone.classList.add('hidden');
-      overlayStart.classList.remove('hidden');
+      showStartIfNeeded();
     }
   }
 
@@ -1386,7 +1472,7 @@
       state = 'idle';
       playhead = -2;
       index = 0;
-      overlayStart.classList.remove('hidden');
+      showStartIfNeeded();
       setHint(SONG[0]);
       return;
     }
@@ -1398,6 +1484,7 @@
     $('btn-preview').textContent = '⏹ Stopp';
     var ac = getAudioCtx();
     if (ac.state === 'suspended') ac.resume();
+    maybeSetupMicIfGranted();
     var bps = currentBpm() / 60;
     var previewStartBeat = -1.2;
     var t0audio = ac.currentTime + 0.2;
@@ -1429,7 +1516,7 @@
         index = 0;
         playhead = -2;
         $('btn-preview').textContent = '🔊 Vorspielen';
-        overlayStart.classList.remove('hidden');
+        showStartIfNeeded();
         setHint(SONG[0]);
         updateHud();
         return;
@@ -1442,12 +1529,13 @@
   /* -------------------- events -------------------- */
   $('btn-start').addEventListener('click', async function () {
     $('start-msg').textContent = 'Einen Moment…';
+    markTutorialSeen();
     var ac = getAudioCtx();
     if (ac.state === 'suspended') await ac.resume();
     var ok = await setupMic();
+    sessionUnlocked = true;
     if (!ok) {
-      $('start-msg').textContent = 'Ohne Mikrofon kann ich deine Töne nicht hören. Erlaube das Mikrofon und versuch’s nochmal. Vorspielen geht trotzdem.';
-      /* still allow starting? wait mode needs mic. Start anyway so they can switch to vorspielen, but warn. */
+      $('start-msg').textContent = 'Ohne Mikrofon kann ich deine Töne nicht hören. Erlaube das Mikrofon und versuch’s nochmal. Vorspielen geht trotzdem. Am iPad: in Safari unter „Einstellungen für diese Website“ das Mikrofon auf „Erlauben“ setzen.';
     } else {
       $('start-msg').textContent = '';
     }
@@ -1460,7 +1548,7 @@
   });
 
   $('btn-restart').addEventListener('click', function () {
-    if (state === 'idle') { resetGame(false); setHint(SONG[0]); return; }
+    if (state === 'idle' && !sessionUnlocked) { resetGame(false); setHint(SONG[0]); return; }
     overlayDone.classList.add('hidden');
     startPlaying();
   });
@@ -1537,7 +1625,7 @@
     document.getElementById('app').classList.remove('tuner-on');
     buildSong(id);
     applySongChrome();
-    if (keepPlaying) startPlaying();
+    if (keepPlaying || sessionUnlocked) startPlaying();
     else resetGame(false);
     updateHud();
     resizeCanvas();
@@ -1557,9 +1645,10 @@
     $('tuner-hz').textContent = 'Mikrofon wird vorbereitet…';
     $('tuner-mic-msg').textContent = '';
     setupMic().then(function (ok) {
+      sessionUnlocked = true;
       if (!ok) {
         $('tuner-hz').textContent = 'Kein Mikrofon';
-        $('tuner-mic-msg').textContent = 'Bitte erlaube das Mikrofon, sonst kann ich keine Töne hören.';
+        $('tuner-mic-msg').textContent = 'Bitte erlaube das Mikrofon, sonst kann ich keine Töne hören. Am iPad: in Safari unter „Einstellungen für diese Website“ das Mikrofon auf „Erlauben“ setzen.';
       } else {
         $('tuner-hz').textContent = 'Spiel einen Ton';
         $('tuner-mic-msg').textContent = '';
@@ -1653,6 +1742,8 @@
     playhead = 0;
     index = 0;
     setHint(SONG[0]);
+  } else {
+    showStartIfNeeded();
   }
   lastTs = 0;
   raf = requestAnimationFrame(tick);
