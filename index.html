@@ -223,7 +223,7 @@
   }
   #lyric b { color: var(--gold); }
   .controls {
-    flex-shrink: 0; margin-top: 8px;
+    flex-shrink: 0; margin-top: 6px;
     display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between;
   }
   .meter-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
@@ -249,6 +249,31 @@
     accent-color: var(--gold);
   }
   #tol-select option { color: #12203a; }
+  .opts {
+    flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px;
+    font-size: .85rem; color: var(--muted); font-weight: 700;
+  }
+  .opt { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .opt > span.lbl { color: var(--snow); }
+  .seg { display: inline-flex; }
+  .seg button {
+    border-radius: 0; box-shadow: none; padding: 0 12px; min-height: 40px; min-width: 44px;
+    font-size: .85rem; background: rgba(255,255,255,.12); color: var(--snow);
+    border: 1px solid var(--glass-border); margin-left: -1px;
+    -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+  }
+  .seg button:first-child { border-radius: 999px 0 0 999px; margin-left: 0; }
+  .seg button:last-child { border-radius: 0 999px 999px 0; }
+  .seg button.on { background: var(--accent); color: var(--ink); }
+  .seg button:active { transform: none; box-shadow: none; }
+  .seg button:disabled { opacity: .4; }
+  #tempo-bpm { color: var(--gold); white-space: nowrap; }
+  .opt > span.lbl { white-space: nowrap; }
+  #oct-hint { color: #ffd23f; font-size: .76rem; }
+  @media (max-width: 520px) {
+    .seg button { padding: 0 9px; font-size: .8rem; }
+    .opts { gap: 4px 10px; font-size: .8rem; }
+  }
   #needle {
     position: absolute; top: 1px; bottom: 1px; width: 5px; left: 50%;
     background: #12203a; border-radius: 4px; transform: translateX(-50%);
@@ -415,6 +440,27 @@
     <p id="tuner-mic-msg"></p>
   </section>
   <div class="controls">
+    <div class="opts">
+      <div class="opt" id="opt-tempo">
+        <span class="lbl">Tempo %</span>
+        <div class="seg" id="tempo-seg" role="group" aria-label="Tempo in Prozent vom Original">
+          <button type="button" data-pct="50">50</button>
+          <button type="button" data-pct="60">60</button>
+          <button type="button" data-pct="75">75</button>
+          <button type="button" data-pct="90">90</button>
+          <button type="button" data-pct="100" class="on">100</button>
+        </div>
+        <span id="tempo-bpm"></span>
+      </div>
+      <div class="opt" id="opt-oct">
+        <span class="lbl">Saiten</span>
+        <div class="seg" id="oct-seg" role="group" aria-label="Saiten wählen: hoch oder tief">
+          <button type="button" id="oct-hoch" class="on" aria-pressed="true">Hoch (D/A)</button>
+          <button type="button" id="oct-tief" aria-pressed="false">Tief (C/G)</button>
+        </div>
+        <span id="oct-hint"></span>
+      </div>
+    </div>
     <div class="modes">
       <label><input type="radio" name="mode" value="wait" checked> Warte-Modus</label>
       <label><input type="radio" name="mode" value="rhythm"> Rhythmus-Modus</label>
@@ -462,62 +508,66 @@
     H2:  { name: 'H',   freq: midiToFreq(47), midi: 47, stringId: 'G', stringName: 'G-Saite', fingerNum: 3, lane: 2, color: '#6bcb77', noteColor: '#b388ff' },
     C3:  { name: 'C',   freq: midiToFreq(48), midi: 48, stringId: 'G', stringName: 'G-Saite', fingerNum: 4, lane: 2, color: '#6bcb77', noteColor: '#ff8fab' },
     F3:  { name: 'F',   freq: midiToFreq(53), midi: 53, stringId: 'D', stringName: 'D-Saite', fingerNum: 2, lane: 1, color: '#ff9f1c', noteColor: '#7bdff2' },
-    Cis4:{ name: 'Cis', freq: midiToFreq(61), midi: 61, stringId: 'A', stringName: 'A-Saite', fingerNum: 3, lane: 0, color: '#4cc9f0', noteColor: '#ffb703' }
+    Cis4:{ name: 'Cis', freq: midiToFreq(61), midi: 61, stringId: 'A', stringName: 'A-Saite', fingerNum: 3, lane: 0, color: '#4cc9f0', noteColor: '#ffb703' },
+    /* C string (lane 3): D2 f1, Es2 f2, E2 f3, F2 f4; Fis2 needs a stretched 4th finger */
+    C2:  { name: 'C',   freq: midiToFreq(36), midi: 36, stringId: 'C', stringName: 'C-Saite', fingerNum: 0, lane: 3, color: '#c77dff', noteColor: '#c77dff' },
+    D2:  { name: 'D',   freq: midiToFreq(38), midi: 38, stringId: 'C', stringName: 'C-Saite', fingerNum: 1, lane: 3, color: '#c77dff', noteColor: '#ff5a5f' },
+    Dis2:{ name: 'Dis', freq: midiToFreq(39), midi: 39, stringId: 'C', stringName: 'C-Saite', fingerNum: 2, lane: 3, color: '#c77dff', noteColor: '#9bf6ff' },
+    E2:  { name: 'E',   freq: midiToFreq(40), midi: 40, stringId: 'C', stringName: 'C-Saite', fingerNum: 3, lane: 3, color: '#c77dff', noteColor: '#ff9f1c' },
+    F2:  { name: 'F',   freq: midiToFreq(41), midi: 41, stringId: 'C', stringName: 'C-Saite', fingerNum: 4, lane: 3, color: '#c77dff', noteColor: '#7bdff2' },
+    Fis2:{ name: 'Fis', freq: midiToFreq(42), midi: 42, stringId: 'C', stringName: 'C-Saite', fingerNum: 4, fingerNote: 'gestreckt', lane: 3, color: '#c77dff', noteColor: '#ffd23f' },
+    /* a few chromatic notes outside the plain first-position frame (Bluey): low 1st finger / stretched 4th finger */
+    Cis3:{ name: 'Cis', freq: midiToFreq(49), midi: 49, stringId: 'G', stringName: 'G-Saite', fingerNum: 4, fingerNote: 'gestreckt', lane: 2, color: '#6bcb77', noteColor: '#ffb703' },
+    Dis3:{ name: 'Dis', freq: midiToFreq(51), midi: 51, stringId: 'D', stringName: 'D-Saite', fingerNum: 1, fingerNote: 'tief', lane: 1, color: '#ff9f1c', noteColor: '#9bf6ff' },
+    Gis3:{ name: 'Gis', freq: midiToFreq(56), midi: 56, stringId: 'D', stringName: 'D-Saite', fingerNum: 4, fingerNote: 'gestreckt', lane: 1, color: '#ff9f1c', noteColor: '#f15bb5' },
+    Ais3:{ name: 'Ais', freq: midiToFreq(58), midi: 58, stringId: 'A', stringName: 'A-Saite', fingerNum: 1, fingerNote: 'tief', lane: 0, color: '#4cc9f0', noteColor: '#b388ff' }
   };
+  var KEY_BY_MIDI = {};
+  Object.keys(NOTE).forEach(function (k) { KEY_BY_MIDI[NOTE[k].midi] = k; });
+  /* "Tief" = the whole song one octave lower (-12 semitones). Returns the NOTE key, or null if it is not playable. */
+  function lowerKey(key) {
+    if (key === 'R') return 'R';
+    var n = NOTE[key];
+    return (n && KEY_BY_MIDI[n.midi - 12]) || null;
+  }
 
   var GERMAN = ['C','Cis','D','Dis','E','F','Fis','G','Gis','A','B','H'];
 
   /* All songs are extra-easy children's arrangements for a 1/4 cello, first position only.
-     Each phrase is a list of [noteKey, beats]. One beat = one counted step on the highway; the bpm is fixed per song.
-     Melodies are transposed into cello-friendly keys (mostly D/A strings, some G string); no lyrics for copyrighted songs. */
+     Each phrase is a list of [noteKey, units]; ['R', units] is a rest (silent gap, skipped in wait mode).
+     One unit = the song's smallest grid step; `grid` = units per notated beat, `tempo` = BPM of that notated beat
+     (unit: quarter note or dotted quarter), so the engine speed is tempo * grid units per minute at 100 %.
+     Melodies are in cello-friendly keys (mostly D/A strings, some G/C string); no lyrics for copyrighted songs. */
   var SONGS = {
+    /* Hoffmann von Fallersleben 1835 / traditional tune. 2/4, quarter = 90 (Ebersberger Liedersammlung).
+       Eighth-note grid: eighth = 1, quarter = 2. D major (original G major). */
     weihnachtsmann: {
       id: 'weihnachtsmann',
       title: 'Morgen kommt der Weihnachtsmann',
       heading: 'Morgen kommt der Weihnachtsmann',
       subtitle: 'Morgen kommt der Weihnachtsmann',
-      bpm: 72,
+      tempo: 90, grid: 2, unit: '♩',
       showLyrics: true,
       phrases: [
-        { lyric: 'Morgen kommt der Weihnachtsmann', notes: [
-          ['D',1],['D',1],['A',1],['A',1],['H',1],['H',1],['A',2]
-        ]},
-        { lyric: 'kommt mit seinen Gaben an', notes: [
-          ['G',1],['G',1],['Fis',1],['Fis',1],['E',1],['E',1],['D',2]
-        ]},
-        { lyric: 'Rücken tut er seinen Sack', notes: [
-          ['A',1],['A',1],['G',1],['G',1],['Fis',1],['Fis',1],['E',2]
-        ]},
-        { lyric: 'Äpfel, Nuss und Mandelkern', notes: [
-          ['A',1],['A',1],['G',1],['G',1],['Fis',1],['Fis',1],['E',2]
-        ]},
-        { lyric: 'Kinder, stoßt die Türen auf', notes: [
-          ['D',1],['D',1],['A',1],['A',1],['H',1],['H',1],['A',2]
-        ]},
-        { lyric: 'lasst ihn nicht so lange stehn', notes: [
-          ['G',1],['G',1],['Fis',1],['Fis',1],['E',1],['E',1],['D',2]
-        ]}
+        { lyric: 'Morgen kommt der Weihnachtsmann', notes: [['D',1],['D',1],['A',1],['A',1],['H',1],['H',1],['A',2]] },
+        { lyric: 'kommt mit seinen Gaben', notes: [['G',1],['G',1],['Fis',1],['Fis',1],['E',2],['D',1],['R',1]] },
+        { lyric: 'Trommel, Pfeifen und Gewehr', notes: [['A',1],['A',1],['G',1],['G',1],['Fis',1],['Fis',1],['E',2]] },
+        { lyric: 'Fahn und Säbel und noch mehr', notes: [['A',1],['A',1],['G',1],['G',1],['Fis',1],['Fis',1],['E',2]] },
+        { lyric: 'ja, ein ganzes Kriegesheer', notes: [['D',1],['D',1],['A',1],['A',1],['H',1],['H',1],['A',2]] },
+        { lyric: 'möcht ich gerne haben', notes: [['G',1],['G',1],['Fis',1],['Fis',1],['E',2],['D',2]] }
       ]
     },
-    /* Golden (HUNTR/X, KPop Demon Hunters). Original: G major / E minor, 12/8, dotted quarter = 123.
-       Opening hook (in 3/2 it is three groups of four eighths; the rest of the song is 12/8).
-       1 beat in this chart = one eighth note. BPM 160 is a practice tempo (dotted quarter = 53);
-       the record is 123 to the dotted quarter.
-       Melody is the original an octave down so it sits in first position (A3–D4), except two climactic
-       E4s in the pre-chorus which are played as D4. Stops at the end of the pre-chorus (main theme
-       hook "I'm done hidin'"), before the chorus "We're goin' up". No lyrics. */
     golden: {
       id: 'golden',
       title: 'Golden',
       heading: 'Golden',
       subtitle: 'Golden',
-      bpm: 160,
+      tempo: 123, grid: 3, unit: '♩.',
       showLyrics: false,
       phrases: [
-        /* Intro hook twice (not the original 7): A A B (rest) B B C B (rest rest) G (rest).
-           Rests are held on the previous note, because the engine has no rest objects. */
-        { lyric: '', notes: [['A',1],['A',1],['H',2],['H',1],['H',1],['C4',1],['H',3],['G',2]] },
-        { lyric: '', notes: [['A',1],['A',1],['H',2],['H',1],['H',1],['C4',1],['H',3],['G',2]] },
+        /* Intro hook twice (not the original 7): A A B (rest) B B C B (rest rest) G (rest). */
+        { lyric: '', notes: [['A',1],['A',1],['H',1],['R',1],['H',1],['H',1],['C4',1],['H',1],['R',2],['G',1],['R',1]] },
+        { lyric: '', notes: [['A',1],['A',1],['H',1],['R',1],['H',1],['H',1],['C4',1],['H',1],['R',2],['G',1],['R',1]] },
         /* Verse: I was a ghost, I was alone */
         { lyric: '', notes: [['G',1],['A',1],['H',1],['H',3],['G',1],['A',1],['H',1],['H',3]] },
         /* Hah / Eoduwojin… */
@@ -538,13 +588,15 @@
         { lyric: '', notes: [['D',3],['Fis',3],['A',3],['D4',9]] }
       ]
     },
-    /* Hallelujah (Leonard Cohen) – chorus tune, D major (F# A B B B A F# F# | F# A B B B A F# G F# | E D). */
+    /* Hallelujah (Leonard Cohen) – chorus tune, D major (F# A B B B A F# F# | F# A B B B A F# G F# | E D).
+       12/8, dotted quarter = 56 (Musicnotes, official). Eighth-note grid (3 per dotted quarter).
+       Note lengths are carried over from the earlier version; no openly available score to re-check them. */
     hallelujah: {
       id: 'hallelujah',
       title: 'Hallelujah',
       heading: 'Hallelujah',
       subtitle: 'Hallelujah',
-      bpm: 90,
+      tempo: 56, grid: 3, unit: '♩.',
       showLyrics: false,
       phrases: [
         { lyric: '', notes: [['Fis',2],['A',1],['H',2],['H',4],['H',2],['A',1],['Fis',2],['Fis',4]] },
@@ -555,30 +607,33 @@
         { lyric: '', notes: [['E',4],['D',6]] }
       ]
     },
-    /* Somewhere Over the Rainbow – main tune in D major, tonic D3 with the octave jump up to D4. */
+    /* Somewhere Over the Rainbow – main tune in D major (original Eb), octave jump D3 -> D4.
+       4/4. Bars 1-2 use the published rhythm (half, half | quarter, eighth, eighth, quarter, quarter);
+       the rest keeps the earlier simplified lengths. Tempo ~ quarter = 82 (modern piano edition; Garland is rubato). */
     rainbow: {
       id: 'rainbow',
       title: 'Somewhere Over the Rainbow',
       heading: 'Somewhere Over the Rainbow',
       subtitle: 'Somewhere Over the Rainbow',
-      bpm: 72,
+      tempo: 82, grid: 2, unit: '♩',
       showLyrics: false,
       phrases: [
-        { lyric: '', notes: [['D',2],['D4',2],['Cis4',1],['A',1],['H',1],['Cis4',1],['D4',3]] },
+        { lyric: '', notes: [['D',4],['D4',4],['Cis4',2],['A',1],['H',1],['Cis4',2],['D4',2]] },
         { lyric: '', notes: [['D',2],['H',2],['A',4]] },
-        { lyric: '', notes: [['D',2],['D4',2],['Cis4',1],['A',1],['H',1],['Cis4',1],['D4',3]] },
+        { lyric: '', notes: [['D',4],['D4',4],['Cis4',2],['A',1],['H',1],['Cis4',2],['D4',2]] },
         { lyric: '', notes: [['D',2],['H',2],['A',4]] },
         { lyric: '', notes: [['D',2],['H',2],['A',2],['Fis',1],['G',1],['A',1],['H',1]] },
-        { lyric: '', notes: [['D',2],['D4',2],['Cis4',1],['A',1],['H',1],['Cis4',1],['D4',4]] }
+        { lyric: '', notes: [['D',4],['D4',4],['Cis4',2],['A',1],['H',1],['Cis4',2],['D4',4]] }
       ]
     },
-    /* Schwanensee (Tchaikovsky, Swan Theme): B minor moved down a fifth to E minor. Eighth-note grid, 8 beats per bar. */
+    /* Schwanensee (Tchaikovsky, Swan Theme), 4/4 Moderato, quarter = 84 (piano.org / flutetunes edition).
+       B minor moved down a fifth to E minor. Eighth-note grid. Rhythm: F#(dotted quarter) B C# D E(quarter) | F#(.) D F#(.) D | ... as in the score. */
     schwanensee: {
       id: 'schwanensee',
       title: 'Schwanensee (Thema)',
       heading: 'Schwanensee (Thema)',
       subtitle: 'Schwanensee (Thema)',
-      bpm: 100,
+      tempo: 84, grid: 2, unit: '♩',
       showLyrics: false,
       phrases: [
         { lyric: '', notes: [['H',3],['E',1],['Fis',1],['G',1],['A',2]] },
@@ -591,13 +646,14 @@
         { lyric: '', notes: [['E',4],['E',4]] }
       ]
     },
-    /* Kanon in D (Pachelbel) – the famous violin line, moved to G major so it fits first position (B A G F# E D E F# | G F# E D C B C A). */
+    /* Kanon in D (Pachelbel) – the famous violin line in quarter notes, moved to G major (B A G F# E D E F# | G F# E D C B C A).
+       Usual tempo 50-70; quarter = 60 here. */
     kanon: {
       id: 'kanon',
       title: 'Kanon in D',
       heading: 'Kanon in D',
       subtitle: 'Kanon in D',
-      bpm: 66,
+      tempo: 60, grid: 1, unit: '♩',
       showLyrics: false,
       phrases: [
         { lyric: '', notes: [['H',1],['A',1],['G',1],['Fis',1],['E',1],['D',1],['E',1],['Fis',1]] },
@@ -607,99 +663,172 @@
         { lyric: '', notes: [['G2',4]] }
       ]
     },
-    /* Stille Nacht (Gruber) – G major, 6/8 simplified onto an eighth-note grid (6 beats per bar). */
+    /* Stille Nacht (Gruber) – 6/8 with the real dotted rhythm (Ebersberger Liedersammlung, 12 sixteenths per bar).
+       G major (original C). Sixteenth-note grid: dotted quarter = 6, quarter = 4, eighth = 2, dotted eighth = 3.
+       Tempo: Ebersberger marks quarter = 64 (dotted quarter ~43), piano.org dotted quarter = 40 ("gently, in two");
+       48 here. */
     stillenacht: {
       id: 'stillenacht',
       title: 'Stille Nacht',
       heading: 'Stille Nacht',
       subtitle: 'Stille Nacht',
-      bpm: 80,
+      tempo: 48, grid: 6, unit: '♩.',
       showLyrics: false,
       phrases: [
-        { lyric: '', notes: [['D',1],['E',1],['D',1],['H2',3]] },
-        { lyric: '', notes: [['D',1],['E',1],['D',1],['H2',3]] },
-        { lyric: '', notes: [['A',2],['A',1],['Fis',3]] },
-        { lyric: '', notes: [['G',2],['G',1],['D',3]] },
-        { lyric: '', notes: [['E',2],['E',1],['G',1],['Fis',1],['E',1]] },
-        { lyric: '', notes: [['D',1],['E',1],['D',1],['H2',3]] },
-        { lyric: '', notes: [['A',2],['A',1],['C4',1],['A',1],['Fis',1]] },
-        { lyric: '', notes: [['G',2],['H',1],['G',1],['D',1],['H2',1]] },
-        { lyric: '', notes: [['D',1],['C3',1],['A2',1],['G2',3]] }
+        { lyric: '', notes: [['D',3],['E',1],['D',2],['H2',6]] },
+        { lyric: '', notes: [['D',3],['E',1],['D',2],['H2',6]] },
+        { lyric: '', notes: [['A',4],['A',2],['Fis',6]] },
+        { lyric: '', notes: [['G',4],['G',2],['D',6]] },
+        { lyric: '', notes: [['E',4],['E',2],['G',3],['Fis',1],['E',2]] },
+        { lyric: '', notes: [['D',3],['E',1],['D',2],['H2',6]] },
+        { lyric: '', notes: [['E',4],['E',2],['G',3],['Fis',1],['E',2]] },
+        { lyric: '', notes: [['D',3],['E',1],['D',2],['H2',6]] },
+        { lyric: '', notes: [['A',4],['A',2],['C4',3],['A',1],['Fis',2]] },
+        { lyric: '', notes: [['G',6],['H',6]] },
+        { lyric: '', notes: [['G',2],['D',2],['H2',2],['D',3],['C3',1],['A2',2]] },
+        { lyric: '', notes: [['G2',10],['R',2]] }
       ]
     },
-    /* Es ist ein Ros entsprungen – melody in C major (original F), tonic C3 on the G string. Praetorius' tune, public domain. */
+    /* Es ist ein Ros entsprungen – Praetorius, public domain. 4/4, quarter = 110 (Ebersberger Liedersammlung).
+       Original F major, here C major (tonic G2/C3 on the G string). Starts with a one-beat pickup. */
     ros: {
       id: 'ros',
       title: 'Es ist ein Ros entsprungen',
       heading: 'Es ist ein Ros entsprungen',
       subtitle: 'Es ist ein Ros entsprungen',
-      bpm: 76,
+      tempo: 110, grid: 1, unit: '♩',
       showLyrics: false,
       phrases: [
-        { lyric: '', notes: [['G',2],['G',1],['G',1],['A',1],['G',1],['G',2],['E',2],['F3',2],['E',1],['D',2],['C3',2],['H2',1],['C3',2]] },
-        { lyric: '', notes: [['E',1],['D',1],['H2',1],['C3',1],['A2',1],['G2',2]] },
-        { lyric: '', notes: [['G',2],['G',1],['G',1],['A',1],['G',1],['G',2],['E',2],['F3',2],['E',1],['D',2],['C3',2],['H2',1],['C3',4]] }
+        { lyric: '', notes: [['G',1]] },
+        { lyric: '', notes: [['G',1],['G',1],['A',1],['G',1],['G',2],['E',1],['F3',1]] },
+        { lyric: '', notes: [['E',1],['D',1],['C3',1],['H2',1],['C3',2],['R',1],['G',1]] },
+        { lyric: '', notes: [['G',1],['G',1],['A',1],['G',1],['G',2],['E',1],['F3',1]] },
+        { lyric: '', notes: [['E',1],['D',1],['C3',1],['H2',1],['C3',2],['R',1],['E',1]] },
+        { lyric: '', notes: [['D',1],['H2',1],['C3',1],['A2',1],['G2',2],['R',1],['G',1]] },
+        { lyric: '', notes: [['G',1],['G',1],['A',1],['G',1],['G',2],['E',1],['F3',1]] },
+        { lyric: '', notes: [['E',1],['D',1],['C3',1],['H2',1],['C3',2],['R',1]] }
       ]
     },
-    /* Traditional playground song. Melody: Ebersberger Liedersammlung (C major, volkstümliches Singspiel),
-       opening agreed with Stuttgarter Liederheft and singkinderlieder.de. Transposed to D major for first position. */
+    /* Traditional playground song. Melody: Ebersberger Liedersammlung (C major, 4/4, volkstümliches Singspiel),
+       opening agreed with Stuttgarter Liederheft and singkinderlieder.de. D major for first position.
+       Source marks quarter = 160 (generic default); 120 is the usual sung tempo. */
     ringelreihe: {
       id: 'ringelreihe',
       title: 'Ringel, Ringel, Reihe',
       heading: 'Ringel, Ringel, Reihe',
       subtitle: 'Ringel, Ringel, Reihe',
-      bpm: 96,
+      tempo: 120, grid: 1, unit: '♩',
       showLyrics: true,
       phrases: [
         { lyric: 'Ringel, Ringel, Reihe', notes: [['A',1],['A',1],['H',1],['H',1],['A',2],['Fis',1],['D',1]] },
         { lyric: 'wir sind der Kinder dreie', notes: [['A',1],['A',1],['H',1],['H',1],['A',2],['Fis',1],['D',1]] },
         { lyric: 'wir sitzen unterm Holderbusch und', notes: [['A',1],['A',1],['H',1],['H',1],['A',1],['A',1],['Fis',1],['D',1]] },
-        { lyric: 'machen alle husch, husch, husch.', notes: [['A',1],['A',1],['H',1],['H',1],['A',1],['A',1],['Fis',2]] }
+        { lyric: 'machen alle husch, husch, husch.', notes: [['A',1],['A',1],['H',1],['H',1],['A',1],['A',1],['Fis',1],['R',1]] }
       ]
     },
     /* Traditional 3/4 children's canon. Sounding key D major (liederfarm.de; piano recording).
-       Ebersberger Liedersammlung prints the same melody transposed to C. Practice tempo (source ♩=160). */
+       Ebersberger Liedersammlung prints the same melody in C at quarter = 160; 132 here. */
     drescher: {
       id: 'drescher',
       title: 'Hört ihr die Drescher',
       heading: 'Hört ihr die Drescher',
       subtitle: 'Hört ihr die Drescher',
-      bpm: 108,
+      tempo: 132, grid: 1, unit: '♩',
       showLyrics: true,
       phrases: [
         { lyric: 'Hört ihr die Drescher, sie', notes: [['D',1],['D',1],['D',1],['Fis',1],['Fis',1],['Fis',1]] },
-        { lyric: 'dreschen im Takt,', notes: [['A',1],['A',1],['A',1],['Fis',3]] },
+        { lyric: 'dreschen im Takt,', notes: [['A',1],['A',1],['A',1],['Fis',1],['R',2]] },
         { lyric: 'tick tack tack, tick tack tack,', notes: [['D',1],['Fis',1],['A',1],['D',1],['Fis',1],['A',1]] },
-        { lyric: 'tick tack tack, tack.', notes: [['D',1],['Fis',1],['A',1],['D',3]] }
+        { lyric: 'tick tack tack, tack.', notes: [['D',1],['Fis',1],['A',1],['D',1],['R',2]] }
+      ]
+    },
+    /* Bluey (Titellied) – read from the public Flat score "Bluey Theme ~ Cello (Beginner)" by Omega (@lastomega),
+       14 bars, 4/4, key signature A major, quarter = 160. Flat blocks MusicXML/MIDI export for this score, so the notes
+       were read from the public score thumbnail. 32nd-note grid: quarter = 8, eighth = 4, sixteenth = 2.
+       Bars 8-10 are written under an 8va line (sounding an octave higher); here they are played at the written
+       pitch so everything stays in range. The final E4 is played as D4. G#3/C#3/D#3/A#3/F#2 need a stretched or low finger. */
+    bluey: {
+      id: 'bluey',
+      title: 'Bluey (Titellied)',
+      heading: 'Bluey (Titellied)',
+      subtitle: 'Bluey (Titellied)',
+      tempo: 160, grid: 8, unit: '♩',
+      showLyrics: false,
+      phrases: [
+        /* bars 1-2 */
+        { lyric: '', notes: [['Gis3',4],['Fis',4],['E',4],['Dis3',4],['R',2],['H2',4],['R',2],['Cis3',7],['R',1],
+                              ['E',4],['R',4],['Cis3',6],['H2',6],['R',4],['Gis3',4],['Fis',4]] },
+        /* bars 3-4 */
+        { lyric: '', notes: [['E',4],['Dis3',4],['R',2],['H2',4],['R',2],['Cis3',7],['E',4],['R',5],
+                              ['E',8],['R',8],['E',8],['R',8]] },
+        /* bars 5-7 */
+        { lyric: '', notes: [['Cis3',12],['R',4],['H2',4],['Cis3',8],['R',4],
+                              ['E',8],['R',4],['E',8],['R',4],['E',16],['R',24]] },
+        /* bars 8-10 (8va in the score) */
+        { lyric: '', notes: [['Gis3',4],['Fis',4],['E',4],['Dis3',4],['R',2],['H2',4],['R',2],['Cis3',7],['R',1],
+                              ['E',4],['R',4],['Cis3',6],['H2',6],['R',4],['Gis3',4],['Fis',4],
+                              ['E',4],['Dis3',4],['R',2],['H2',4],['R',2],['Cis3',7],['E',4],['R',5]] },
+        /* bars 11-12 */
+        { lyric: '', notes: [['H2',4],['A2',4],['G2',4],['Fis2',8],['Dis2',8],['G2',12],
+                              ['Fis2',4],['R',4],['G2',4],['R',4],['H2',4],['Cis3',4]] },
+        /* bar 13: sixteenth runs (crescendo) */
+        { lyric: '', notes: [['E',2],['Dis3',2],['E',2],['Fis',2],['E',2],['Fis',2],['Gis3',2],['Fis',2],
+                              ['Gis3',2],['A',2],['Gis3',2],['A',2],['H',2],['Ais3',2],['H',2],['H',2]] },
+        /* bar 14 (E4 -> D4) */
+        { lyric: '', notes: [['C4',2],['H',2],['C4',4],['D4',4],['R',20]] }
       ]
     }
   };
-  var SONG_ORDER = ['weihnachtsmann', 'golden', 'hallelujah', 'rainbow', 'schwanensee', 'kanon', 'stillenacht', 'ros', 'ringelreihe', 'drescher'];
+  var SONG_ORDER = ['weihnachtsmann', 'golden', 'hallelujah', 'rainbow', 'schwanensee', 'kanon', 'stillenacht', 'ros', 'ringelreihe', 'drescher', 'bluey'];
   var DEFAULT_SONG_ID = 'weihnachtsmann';
 
+  /* engine speed at 100 %: grid units per minute; song info for the UI */
+  SONG_ORDER.forEach(function (id) {
+    var def = SONGS[id];
+    def.bpm = def.tempo * def.grid;
+    var minM = 999, maxM = 0, low = true;
+    def.phrases.forEach(function (ph) {
+      ph.notes.forEach(function (nn) {
+        if (nn[0] === 'R') return;
+        var m = NOTE[nn[0]].midi;
+        minM = Math.min(minM, m); maxM = Math.max(maxM, m);
+        if (!lowerKey(nn[0])) low = false;
+      });
+    });
+    def.minMidi = minM; def.maxMidi = maxM; def.lowOk = low;
+  });
+
   var currentSongId = 'weihnachtsmann';
+  var octaveLow = false;      /* "Tief" = one octave lower, not persisted */
+  var tempoPct = 100;         /* tempo slider in percent of the original tempo, not persisted */
   var PHRASES = [];
   var SONG = [];
 
-  function buildSong(id) {
+  function buildSong(id, low) {
     var def = SONGS[id] || SONGS.weihnachtsmann;
     currentSongId = def.id;
     PHRASES = def.phrases;
     SONG.length = 0;
-    var beat = 0;
+    var beat = 0, restPending = 0;
     for (var p = 0; p < PHRASES.length; p++) {
       var ph = PHRASES[p];
+      var syl = 0;
       for (var i = 0; i < ph.notes.length; i++) {
         var key = ph.notes[i][0], dur = ph.notes[i][1];
+        if (key === 'R') { beat += dur; restPending += dur; continue; }
+        if (low) key = lowerKey(key) || key;
         SONG.push({
           index: SONG.length,
           key: key,
           beats: dur,
           startBeat: beat,
+          restBefore: restPending,
+          hasTail: dur > def.grid + 1e-9,   /* longer than one notated beat -> sustain rail */
           phrase: p,
           lyric: ph.lyric,
-          syllable: i
+          syllable: syl++
         });
+        restPending = 0;
         beat += dur;
       }
     }
@@ -708,8 +837,15 @@
       root.CelloApp.PHRASES = PHRASES;
     }
   }
+  /* effective speed in grid units per minute, including the tempo slider */
   function currentBpm() {
-    return (SONGS[currentSongId] && SONGS[currentSongId].bpm) || 72;
+    var d = SONGS[currentSongId];
+    return ((d && d.bpm) || 72) * tempoPct / 100;
+  }
+  /* what the UI shows: BPM of the notated beat at the current slider setting */
+  function shownBpm() {
+    var d = SONGS[currentSongId];
+    return d ? Math.round(d.tempo * tempoPct / 100) : 0;
   }
   function currentSong() { return SONGS[currentSongId] || SONGS.weihnachtsmann; }
   buildSong('weihnachtsmann');
@@ -731,7 +867,7 @@
   function fingerText(info) {
     if (!info) return '';
     if (info.fingerNum === 0) return info.stringName + ' – Finger 0';
-    return info.stringName + ' – Finger ' + info.fingerNum;
+    return info.stringName + ' – Finger ' + info.fingerNum + (info.fingerNote ? ' (' + info.fingerNote + ')' : '');
   }
 
   /**
@@ -839,7 +975,10 @@
     noteNameFromFreq: noteNameFromFreq,
     yinDetect: yinDetect,
     snapOctave: snapOctave,
-    fingerText: fingerText
+    fingerText: fingerText,
+    lowerKey: lowerKey,
+    buildSong: buildSong,
+    KEY_BY_MIDI: KEY_BY_MIDI
   };
   root.CelloApp = CelloApp;
 
@@ -850,7 +989,11 @@
   var HOLD_SEC = 0.25;
   var tolerance = 70;
   var METER_CENTS = 80; /* visual half-range of the tuner, in cents */
-  var LOOKAHEAD_BEATS = 8;
+  var LOOKAHEAD_SEC = 3.4;   /* how far ahead the highway shows notes, in seconds (not beats) */
+  var RELEASE_SEC = 0.12;    /* a sustain counts as finished this long before its end, so the next note can start cleanly */
+  var HIT_WINDOW_SEC = 0.30; /* rhythm mode: how early/late a note may be hit */
+  function leadBeats() { var d = SONGS[currentSongId]; return 2 * ((d && d.grid) || 1); }
+  function lookBeats() { return Math.max(3, Math.min(60, LOOKAHEAD_SEC * currentBpm() / 60)); }
   var PIXELS_PER_BEAT_WAIT = null; /* derived from canvas */
 
   var canvas = document.getElementById('highway');
@@ -876,8 +1019,9 @@
   var mode = 'wait';
   var state = 'idle'; /* idle | playing | preview | done */
   var index = 0;
-  var playhead = -2;
+  var playhead = -leadBeats();
   var holdAcc = 0;
+  var sustain = null; /* rhythm mode: { idx, held, lit } while a long note is being held */
   var lastTs = 0;
   var stars = 0;
   var score = 0;
@@ -1213,7 +1357,7 @@
 
   function beatToY(beat, playheadBeat, geo) {
     var dt = beat - playheadBeat; /* positive = still approaching */
-    var span = LOOKAHEAD_BEATS;
+    var span = lookBeats();
     var t = 1 - dt / span; /* 1 at hit, 0 at far */
     return geo.topY + (geo.hitY - geo.topY) * t;
   }
@@ -1394,26 +1538,49 @@
       ctx.fillText(STRINGS[p].name, lb.mid, cssH - 22);
     }
 
-    /* upcoming / current notes */
+    /* upcoming / current notes: short notes = glowing gems, long notes = gem + sustain rail going up */
     var minBeat = playhead - 1.2;
-    var maxBeat = playhead + LOOKAHEAD_BEATS + 0.2;
-    for (var i = 0; i < SONG.length; i++) {
+    var maxBeat = playhead + lookBeats() + 0.2;
+    var bpsNow = currentBpm() / 60;
+    var inTolNow = !!(detected && Math.abs(detected.centsTarget) <= tolerance);
+    for (var i = SONG.length - 1; i >= 0; i--) {   /* far notes first, so near gems stay on top */
       var n = SONG[i];
-      if (n.startBeat < minBeat || n.startBeat > maxBeat) continue;
+      var endBeat = n.startBeat + n.beats;
+      if (endBeat < minBeat || n.startBeat > maxBeat) continue;
       if (i < index && state !== 'preview') continue;
-      var yN = beatToY(n.startBeat, playhead, geo);
-      if (yN < geo.topY - 20 || yN > cssH + 20) continue;
       var info = NOTE[n.key];
-      var xb = geo.xBounds(yN, info.lane);
-      var tNorm = (yN - geo.topY) / Math.max(1, geo.hitY - geo.topY);
+      var isCurrent = (i === index && state !== 'idle');
+      var yS = beatToY(n.startBeat, playhead, geo);
+      var sounding = n.hasTail && ((state === 'preview' && playhead >= n.startBeat && playhead <= endBeat) ||
+        (isCurrent && state === 'playing' && ((mode === 'rhythm' && sustain && sustain.idx === i) ||
+                                              (mode === 'wait' && playhead >= n.startBeat - 1e-6))));
+      var yG = sounding ? Math.min(yS, geo.hitY) : yS;   /* gem waits on the hit line while its rail drains */
+      if (n.hasTail) {
+        var yE = beatToY(endBeat, playhead, geo);
+        var lit = false, fillFrac = 0;
+        if (state === 'preview') lit = sounding;
+        else if (sounding && mode === 'rhythm') lit = !!sustain.lit;
+        else if (sounding && mode === 'wait') {
+          lit = inTolNow;
+          var needS = Math.max(HOLD_SEC, n.beats / bpsNow);
+          fillFrac = Math.min(1, holdAcc / needS);
+        }
+        drawRail(ctx, geo, info, yG, yE, sounding, lit, fillFrac);
+      }
+      if (yG < geo.topY - 20 || yG > cssH + 20) continue;
+      var xb = geo.xBounds(yG, info.lane);
+      var tNorm = (yG - geo.topY) / Math.max(1, geo.hitY - geo.topY);
       tNorm = Math.max(0, Math.min(1.15, tNorm));
       var w = xb.laneW * (0.62 + 0.28 * tNorm);
       var hN = 28 + 16 * tNorm;
-      var isCurrent = (i === index && state !== 'idle');
+      if (!n.hasTail) {                         /* very short notes get smaller gems so fast runs stay readable */
+        var durPx = yS - beatToY(endBeat, playhead, geo);
+        hN = Math.min(hN, Math.max(15, durPx * 0.92));
+      }
       var waiting = isCurrent && state === 'playing' && mode === 'wait' && Math.abs(playhead - n.startBeat) < 0.05;
       var pulse = waiting ? 1 + 0.08 * Math.sin(performance.now() / 140) : 1;
       /* sit the gem on the hit line, not across it, so string labels stay clear */
-      drawGem(ctx, xb.mid, yN - hN * pulse * 0.28, w * pulse, hN * pulse, info, isCurrent, tNorm);
+      drawGem(ctx, xb.mid, yG - hN * pulse * 0.28, w * pulse, hN * pulse, info, isCurrent, tNorm);
     }
 
     /* particles */
@@ -1439,13 +1606,70 @@
     }
   }
 
+  /* sustain rail: a tapered ribbon from the gem (yBot) up to the note's end (yTop).
+     `active` = this note is being played right now, `lit` = the right pitch is held (rail glows),
+     `fillFrac` (wait mode) = how much of the rail has been drained by holding. */
+  function drawRail(c, geo, info, yBot, yTop, active, lit, fillFrac) {
+    var yTopC = Math.max(yTop, geo.topY - 14);
+    if (yBot - yTopC < 3) return;
+    function halfW(y) {
+      var t = Math.max(0, Math.min(1.15, (y - geo.topY) / Math.max(1, geo.hitY - geo.topY)));
+      return geo.xBounds(y, info.lane).laneW * (0.13 + 0.07 * t);
+    }
+    function path(y0, y1) {          /* y0 > y1 (y0 lower on screen) */
+      var xa = geo.xBounds(y0, info.lane).mid, xb = geo.xBounds(y1, info.lane).mid;
+      var wa = halfW(y0), wb = halfW(y1);
+      c.beginPath();
+      c.moveTo(xa - wa, y0); c.lineTo(xb - wb, y1);
+      c.lineTo(xb + wb, y1); c.lineTo(xa + wa, y0);
+      c.closePath();
+    }
+    c.save();
+    /* trough */
+    path(yBot, yTopC);
+    c.fillStyle = hexAlpha(info.color, active ? 0.30 : 0.38);
+    c.fill();
+    c.lineWidth = 2;
+    c.strokeStyle = hexAlpha(info.color, 0.95);
+    c.stroke();
+    /* wait-mode progress fill */
+    if (fillFrac > 0) {
+      var yF = yBot - (yBot - yTop) * fillFrac;
+      if (yF < yTopC) yF = yTopC;
+      path(yBot, yF);
+      c.shadowColor = info.color; c.shadowBlur = lit ? 18 : 6;
+      c.fillStyle = hexAlpha(info.color, lit ? 1 : 0.65);
+      c.fill();
+      c.shadowBlur = 0;
+    } else if (active && lit) {
+      /* rhythm mode: held correctly -> whole remaining rail glows */
+      path(yBot, yTopC);
+      c.shadowColor = info.color; c.shadowBlur = 20;
+      c.fillStyle = info.color;
+      c.fill();
+      c.shadowBlur = 0;
+    } else if (active) {
+      path(yBot, yTopC);                /* released / off pitch: dim */
+      c.fillStyle = 'rgba(20,18,40,0.55)';
+      c.fill();
+    }
+    /* bright centre line + end cap */
+    var xs = geo.xBounds(yBot, info.lane).mid, xe = geo.xBounds(yTopC, info.lane).mid;
+    c.beginPath(); c.moveTo(xs, yBot); c.lineTo(xe, yTopC);
+    c.lineWidth = 2; c.strokeStyle = 'rgba(255,255,255,' + (lit ? 0.9 : 0.35) + ')';
+    c.stroke();
+    if (yTop >= geo.topY - 14) {
+      c.beginPath(); c.arc(xe, yTopC, Math.max(3, halfW(yTopC) * 0.9), 0, Math.PI * 2);
+      c.fillStyle = lit ? '#ffffff' : hexAlpha(info.color, 0.95); c.fill();
+    }
+    c.restore();
+  }
+
   function drawGem(c, cx, cy, w, h, info, isCurrent, tNorm) {
     var x = cx - w / 2, y = cy - h / 2;
     c.save();
-    if (isCurrent) {
-      c.shadowColor = info.color;
-      c.shadowBlur = 16;
-    }
+    c.shadowColor = info.color;
+    c.shadowBlur = isCurrent ? 18 : 9;   /* gems always glow a little */
     c.beginPath();
     roundRect(c, x, y, w, h, Math.min(14, h / 3));
     c.fillStyle = info.color;
@@ -1459,7 +1683,7 @@
     roundRect(c, x + 3, y + 3, w * 0.5, h * 0.28, 6);
     c.fillStyle = 'rgba(255,255,255,0.35)';
     c.fill();
-    var fontBig = Math.max(18, Math.min(44, h * 0.62));
+    var fontBig = Math.max(11, Math.min(44, h * 0.62));
     var fontSm = Math.max(9, fontBig * 0.34);
     c.fillStyle = '#1a1630';
     c.textAlign = 'center';
@@ -1504,8 +1728,9 @@
   function resetGame(keepOverlay) {
     stopPreview();
     index = 0;
-    playhead = -2;
+    playhead = -leadBeats();
     holdAcc = 0;
+    sustain = null;
     stars = 0;
     score = 0;
     combo = 0;
@@ -1526,8 +1751,9 @@
     overlayStart.classList.add('hidden');
     overlayDone.classList.add('hidden');
     index = 0;
-    playhead = -2;
+    playhead = -leadBeats();
     holdAcc = 0;
+    sustain = null;
     stars = 0;
     score = 0;
     combo = 0;
@@ -1554,7 +1780,8 @@
       title = 'Bravo!';
       text = 'Du hast das ganze Lied auf dem Cello gespielt – ' + currentSong().title + '!';
     } else {
-      var maxScore = SONG.length * 150;
+      var maxScore = 0;
+      SONG.forEach(function (sn) { maxScore += 150 + (sn.hasTail ? 50 : 0); });
       var ratio = score / maxScore;
       var ns = ratio >= 0.85 ? 3 : ratio >= 0.6 ? 2 : ratio >= 0.3 ? 1 : 0;
       starStr = '⭐'.repeat(ns) + '☆'.repeat(3 - ns);
@@ -1567,7 +1794,8 @@
     overlayDone.classList.remove('hidden');
   }
 
-  function succeedCurrent(quality) {
+  /* the attack of a note was played right: fireworks + points (the note itself may still need to be held) */
+  function awardAttack(quality) {
     var cur = currentNote();
     if (!cur) return;
     var info = NOTE[cur.key];
@@ -1585,14 +1813,30 @@
     if (mode === 'rhythm' && combo >= 4) add += 20;
     score += add;
     combo += 1;
+    updateHud();
+  }
+  function advanceNote() {
     index += 1;
     holdAcc = 0;
+    sustain = null;
     updateHud();
-    if (index >= SONG.length) {
-      finishSong();
-    } else {
-      setHint(SONG[index]);
-    }
+    if (index >= SONG.length) finishSong();
+    else setHint(SONG[index]);
+  }
+  function succeedCurrent(quality) {
+    if (!currentNote()) return;
+    awardAttack(quality);
+    advanceNote();
+  }
+  /* rhythm mode: end of a long note; bonus by how long the pitch was held (partial credit) */
+  function finishSustain(n) {
+    var bps = currentBpm() / 60;
+    var need = Math.max(0.1, n.beats / bps - RELEASE_SEC - 0.15);
+    var ratio = sustain ? Math.min(1, sustain.held / need) : 0;
+    score += Math.round(50 * ratio);
+    if (ratio < 0.4) combo = 0;
+    showToast(ratio >= 0.8 ? 'Schön gehalten!' : ratio >= 0.4 ? 'Etwas länger halten!' : 'Zu früh losgelassen');
+    advanceNote();
   }
 
   function missCurrent() {
@@ -1600,6 +1844,7 @@
     judged[index] = 'miss';
     index += 1;
     holdAcc = 0;
+    sustain = null;
     updateHud();
     if (index >= SONG.length) finishSong();
     else setHint(SONG[index]);
@@ -1624,38 +1869,49 @@
     updateMeter(det, state === 'playing' ? targetFreq : null);
 
     if (state === 'playing' && cur) {
+      var bps = currentBpm() / 60;
+      var inTol = !!(det && Math.abs(det.centsTarget) <= tolerance);
       if (mode === 'wait') {
-        /* advance playhead until it reaches the current note, then wait */
+        /* advance playhead until it reaches the current note, then wait. Rests are skipped (faster approach). */
         if (playhead < cur.startBeat) {
-          var approachBps = currentBpm() / 60;
+          var prevN = SONG[cur.index - 1];
+          var approachBps = bps * ((cur.restBefore > 0 || (prevN && prevN.hasTail)) ? 6 : 1);
           playhead = Math.min(cur.startBeat, playhead + dt * approachBps);
         } else {
           playhead = cur.startBeat;
-          if (det && Math.abs(det.centsTarget) <= tolerance) {
+          /* long notes must be held for their real duration at the chosen tempo */
+          var need = cur.hasTail ? Math.max(HOLD_SEC, cur.beats / bps) : HOLD_SEC;
+          if (inTol) {
             holdAcc += dt;
-            if (holdAcc >= HOLD_SEC) {
-              var q = Math.abs(det.centsTarget) <= 15 ? 'perfect' : 'good';
-              succeedCurrent(q);
+            if (holdAcc >= need) {
+              succeedCurrent(Math.abs(det.centsTarget) <= 15 ? 'perfect' : 'good');
             }
           } else {
-            holdAcc = Math.max(0, holdAcc - dt * 2);
+            holdAcc = Math.max(0, holdAcc - dt * (cur.hasTail ? 0.6 : 2));
           }
         }
       } else {
-        /* rhythm mode: playhead runs at tempo */
-        var bps = currentBpm() / 60;
+        /* rhythm mode: playhead runs at tempo; rests are real silent gaps */
         playhead += dt * bps;
-        var windowHit = 0.35; /* beats */
-        /* score when the note is at the line */
-        if (!judged[cur.index] && playhead >= cur.startBeat - windowHit) {
-          if (det && Math.abs(det.centsTarget) <= tolerance) {
+        var winB = HIT_WINDOW_SEC * bps;
+        if (sustain && sustain.idx === cur.index) {
+          sustain.lit = inTol;
+          if (inTol && playhead >= cur.startBeat - winB) sustain.held += dt;
+          if (playhead >= cur.startBeat + cur.beats - RELEASE_SEC * bps) finishSustain(cur);
+        } else {
+          if (!judged[cur.index] && playhead >= cur.startBeat - winB && inTol) {
             judged[cur.index] = 'hit';
-            var q2 = (Math.abs(playhead - cur.startBeat) < 0.12 && Math.abs(det.centsTarget) <= 15) ? 'perfect' : 'good';
-            succeedCurrent(q2);
+            var q2 = (Math.abs(playhead - cur.startBeat) < 0.4 * winB && Math.abs(det.centsTarget) <= 15) ? 'perfect' : 'good';
+            if (cur.hasTail) {
+              awardAttack(q2);
+              sustain = { idx: cur.index, held: 0, lit: true };
+            } else {
+              succeedCurrent(q2);
+            }
           }
-        }
-        if (cur && playhead > cur.startBeat + windowHit && !judged[cur.index]) {
-          missCurrent();
+          if (state === 'playing' && !judged[cur.index] && playhead > cur.startBeat + winB) {
+            missCurrent();
+          }
         }
       }
     } else if (state === 'idle' && !demoMode) {
@@ -1673,7 +1929,7 @@
     if (state === 'preview') {
       stopPreview();
       state = 'idle';
-      playhead = -2;
+      playhead = -leadBeats();
       index = 0;
       showStartIfNeeded();
       setHint(SONG[0]);
@@ -1689,7 +1945,7 @@
     if (ac.state === 'suspended') ac.resume();
     maybeSetupMicIfGranted();
     var bps = currentBpm() / 60;
-    var previewStartBeat = -1.2;
+    var previewStartBeat = -1.2 * (SONGS[currentSongId].grid || 1);
     var t0audio = ac.currentTime + 0.2;
     playhead = previewStartBeat;
     setHint(SONG[0]);
@@ -1704,7 +1960,7 @@
       playhead = previewStartBeat + (audioCtx.currentTime - t0audio) * bps;
       var k = 0;
       for (; k < SONG.length; k++) {
-        if (playhead < SONG[k].startBeat + SONG[k].beats * 0.9) break;
+        if (playhead < SONG[k].startBeat + SONG[k].beats) break;
       }
       if (k >= SONG.length) k = SONG.length - 1;
       if (k !== index) {
@@ -1717,7 +1973,7 @@
       if (audioCtx.currentTime > t0audio + (last.startBeat + last.beats - previewStartBeat) / bps + 0.4) {
         state = 'idle';
         index = 0;
-        playhead = -2;
+        playhead = -leadBeats();
         $('btn-preview').textContent = '🔊 Vorspielen';
         showStartIfNeeded();
         setHint(SONG[0]);
@@ -1818,7 +2074,54 @@
     var tunerBtn = $('btn-tuner');
     if (tunerBtn) tunerBtn.classList.toggle('on', uiMode === 'tuner');
     syncSongSelect();
+    updateTempoUI();
+    updateOctaveUI();
     refreshUsedLanes();
+  }
+  function updateTempoUI() {
+    var def = currentSong();
+    var seg = $('tempo-seg');
+    if (seg) Array.prototype.forEach.call(seg.querySelectorAll('button'), function (b) {
+      var on = parseInt(b.getAttribute('data-pct'), 10) === tempoPct;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    var el = $('tempo-bpm');
+    if (el) el.textContent = '= ' + shownBpm() + ' BPM' + (def.unit === '\u2669.' ? ' (\u2669.)' : '');
+  }
+  function updateOctaveUI() {
+    var def = currentSong();
+    if (!def.lowOk) octaveLow = false;
+    $('oct-hoch').classList.toggle('on', !octaveLow);
+    $('oct-tief').classList.toggle('on', octaveLow);
+    $('oct-hoch').setAttribute('aria-pressed', octaveLow ? 'false' : 'true');
+    $('oct-tief').setAttribute('aria-pressed', octaveLow ? 'true' : 'false');
+    $('oct-tief').disabled = !def.lowOk;
+    $('oct-tief').title = def.lowOk ? '' : 'Eine Oktave tiefer geht hier nicht: die Töne wären tiefer als das tiefe C.';
+    $('oct-hint').textContent = def.lowOk ? (octaveLow ? 'eine Oktave tiefer' : '') : 'Tief: zu tief für dieses Lied';
+  }
+  function setOctave(low) {
+    if (low && !currentSong().lowOk) return;
+    if (low === octaveLow) return;
+    octaveLow = low;
+    stopPreview();
+    buildSong(currentSongId, octaveLow);
+    applySongChrome();
+    if (sessionUnlocked || state === 'playing') startPlaying(); else resetGame(false);
+    updateHud();
+    resizeCanvas();
+  }
+  function setTempo(pct) {
+    tempoPct = pct;
+    updateTempoUI();
+    if (state === 'preview') {          /* a running preview must restart at the new speed */
+      stopPreview();
+      state = 'idle';
+      playhead = -leadBeats();
+      index = 0;
+      showStartIfNeeded();
+      setHint(SONG[0]);
+    }
   }
   var tunerPlaceholder = null;
   function buildSongSelect() {
@@ -1856,7 +2159,8 @@
     stopPreview();
     uiMode = 'game';
     document.getElementById('app').classList.remove('tuner-on');
-    buildSong(id);
+    if (!SONGS[id].lowOk) octaveLow = false;
+    buildSong(id, octaveLow);
     applySongChrome();
     if (keepPlaying || sessionUnlocked) startPlaying();
     else resetGame(false);
@@ -1868,7 +2172,7 @@
     if (state === 'playing' || state === 'preview' || state === 'done') {
       state = 'idle';
       index = 0;
-      playhead = -2;
+      playhead = -leadBeats();
     }
     uiMode = 'tuner';
     document.getElementById('app').classList.add('tuner-on');
@@ -1949,6 +2253,11 @@
     });
   }
   buildSongSelect();
+  Array.prototype.forEach.call($('tempo-seg').querySelectorAll('button'), function (b) {
+    b.addEventListener('click', function () { setTempo(parseInt(b.getAttribute('data-pct'), 10)); });
+  });
+  $('oct-hoch').addEventListener('click', function () { setOctave(false); });
+  $('oct-tief').addEventListener('click', function () { setOctave(true); });
   $('song-select').addEventListener('change', function () {
     var id = this.value;
     if (SONGS[id]) selectSong(id, false);
@@ -1961,7 +2270,13 @@
   if (typeof location !== 'undefined') {
     demoMode = /(?:\?|&)demo=1(?:&|$)/.test(location.search);
     var sm = /(?:\?|&)song=([a-z]+)/.exec(location.search);
-    if (sm && SONGS[sm[1]]) buildSong(sm[1]);
+    if (sm && SONGS[sm[1]]) {
+      /* test/screenshot helpers: ?song=bluey&low=1&tempo=75 */
+      octaveLow = /(?:\?|&)low=1(?:&|$)/.test(location.search) && SONGS[sm[1]].lowOk;
+      buildSong(sm[1], octaveLow);
+    }
+    var tm = /(?:\?|&)tempo=(50|60|75|90|100)(?:&|$)/.exec(location.search);
+    if (tm) tempoPct = parseInt(tm[1], 10);
   }
   initTunerStrings();
   applySongChrome();
