@@ -640,9 +640,41 @@
         { lyric: '', notes: [['E',1],['D',1],['H2',1],['C3',1],['A2',1],['G2',2]] },
         { lyric: '', notes: [['G',2],['G',1],['G',1],['A',1],['G',1],['G',2],['E',2],['F3',2],['E',1],['D',2],['C3',2],['H2',1],['C3',4]] }
       ]
+    },
+    /* Traditional playground song. Melody: Ebersberger Liedersammlung (C major, volkstümliches Singspiel),
+       opening agreed with Stuttgarter Liederheft and singkinderlieder.de. Transposed to D major for first position. */
+    ringelreihe: {
+      id: 'ringelreihe',
+      title: 'Ringel, Ringel, Reihe',
+      heading: 'Ringel, Ringel, Reihe',
+      subtitle: 'Ringel, Ringel, Reihe',
+      bpm: 96,
+      showLyrics: true,
+      phrases: [
+        { lyric: 'Ringel, Ringel, Reihe', notes: [['A',1],['A',1],['H',1],['H',1],['A',2],['Fis',1],['D',1]] },
+        { lyric: 'wir sind der Kinder dreie', notes: [['A',1],['A',1],['H',1],['H',1],['A',2],['Fis',1],['D',1]] },
+        { lyric: 'wir sitzen unterm Holderbusch und', notes: [['A',1],['A',1],['H',1],['H',1],['A',1],['A',1],['Fis',1],['D',1]] },
+        { lyric: 'machen alle husch, husch, husch.', notes: [['A',1],['A',1],['H',1],['H',1],['A',1],['A',1],['Fis',2]] }
+      ]
+    },
+    /* Traditional 3/4 children's canon. Sounding key D major (liederfarm.de; piano recording).
+       Ebersberger Liedersammlung prints the same melody transposed to C. Practice tempo (source ♩=160). */
+    drescher: {
+      id: 'drescher',
+      title: 'Hört ihr die Drescher',
+      heading: 'Hört ihr die Drescher',
+      subtitle: 'Hört ihr die Drescher',
+      bpm: 108,
+      showLyrics: true,
+      phrases: [
+        { lyric: 'Hört ihr die Drescher, sie', notes: [['D',1],['D',1],['D',1],['Fis',1],['Fis',1],['Fis',1]] },
+        { lyric: 'dreschen im Takt,', notes: [['A',1],['A',1],['A',1],['Fis',3]] },
+        { lyric: 'tick tack tack, tick tack tack,', notes: [['D',1],['Fis',1],['A',1],['D',1],['Fis',1],['A',1]] },
+        { lyric: 'tick tack tack, tack.', notes: [['D',1],['Fis',1],['A',1],['D',3]] }
+      ]
     }
   };
-  var SONG_ORDER = ['weihnachtsmann', 'golden', 'hallelujah', 'rainbow', 'schwanensee', 'kanon', 'stillenacht', 'ros'];
+  var SONG_ORDER = ['weihnachtsmann', 'golden', 'hallelujah', 'rainbow', 'schwanensee', 'kanon', 'stillenacht', 'ros', 'ringelreihe', 'drescher'];
   var DEFAULT_SONG_ID = 'weihnachtsmann';
 
   var currentSongId = 'weihnachtsmann';
@@ -930,14 +962,15 @@
       html += '<line x1="'+STAFF_LEFT+'" y1="'+y+'" x2="'+STAFF_RIGHT+'" y2="'+y+'"/>';
     }
     g.innerHTML = html;
-    /* F-clef (Bassschlüssel): two dots on the F3 line + a "3"-shaped hook */
+    /* F-clef (Bassschlüssel): the curl opens toward the F3 line (4th line from the bottom / 2nd from the top)
+       and the two dots sit in the spaces immediately above and below that line. Drawn as a fixed SVG path
+       (not a Unicode glyph, which often fails on iOS). */
     var clef = $('bass-clef');
-    var fY = STAFF_TOP + STAFF_GAP; /* F3 line */
     clef.innerHTML =
-      '<g fill="#1a2744" transform="translate(14,'+fY+') scale(0.45) translate(-48,-108)">' +
-        '<path d="M100,100 C100,60 50,46 38,80 C30,102 46,116 68,112 C56,116 44,128 44,148 C44,174 76,182 100,162 L90,150 C76,164 60,160 60,146 C60,128 76,118 96,116 L96,102 C74,102 58,94 58,78 C58,58 84,58 88,80 Z"/>' +
-        '<circle cx="118" cy="94" r="7"/>' +
-        '<circle cx="118" cy="122" r="7"/>' +
+      '<g fill="#1a2744">' +
+        '<path d="M 37.21,50.35 C 37.30,56.15 34.71,61.79 30.61,65.83 C 25.49,70.94 18.80,74.19 11.99,76.36 C 11.08,76.85 9.71,76.20 11.14,75.54 C 13.89,74.29 16.74,73.21 19.27,71.53 C 24.86,68.07 29.58,62.63 30.73,56.00 C 31.39,51.96 31.21,47.76 30.20,43.80 C 29.45,40.89 27.43,37.88 24.24,37.45 C 21.34,37.00 18.25,38.01 16.18,40.11 C 15.64,40.66 14.58,42.19 14.75,43.94 C 15.99,42.97 15.90,43.08 16.92,42.63 C 19.25,41.59 22.35,43.07 22.93,45.64 C 23.55,48.00 23.07,51.00 20.74,52.26 C 18.31,53.59 14.71,53.04 13.35,50.43 C 11.11,46.42 12.34,40.93 15.98,38.15 C 19.68,35.07 25.08,34.95 29.45,36.53 C 33.93,38.20 36.61,42.85 37.04,47.45 C 37.16,48.41 37.21,49.38 37.21,50.35 Z"/>' +
+        '<circle cx="46" cy="42" r="2.67"/>' +
+        '<circle cx="46" cy="54" r="2.67"/>' +
       '</g>';
     updateStaff(null);
   })();
@@ -963,8 +996,8 @@
     for (var ly = topY - STAFF_GAP; ly >= y - 1; ly -= STAFF_GAP) {
       ledger += '<line x1="'+(x-14)+'" y1="'+ly+'" x2="'+(x+14)+'" y2="'+ly+'" stroke="#1a2744" stroke-width="1.4"/>';
     }
-    if (y > botY + 1) {
-      ledger += '<line x1="'+(x-14)+'" y1="'+(botY+STAFF_GAP)+'" x2="'+(x+14)+'" y2="'+(botY+STAFF_GAP)+'" stroke="#1a2744" stroke-width="1.4"/>';
+    for (var ly2 = botY + STAFF_GAP; ly2 <= y + 1; ly2 += STAFF_GAP) {
+      ledger += '<line x1="'+(x-14)+'" y1="'+ly2+'" x2="'+(x+14)+'" y2="'+ly2+'" stroke="#1a2744" stroke-width="1.4"/>';
     }
     g.innerHTML = ledger + sharp +
       '<ellipse cx="'+x+'" cy="'+y+'" rx="8.5" ry="6" fill="'+(info.noteColor || info.color)+'" stroke="#1a2744" stroke-width="1.4" transform="rotate(-18 '+x+' '+y+')"/>';
