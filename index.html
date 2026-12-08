@@ -190,6 +190,9 @@
       <button type="button" class="round" id="btn-pause" aria-label="Pause">
         <svg viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" rx="1.5"/><rect x="14" y="4" width="5" height="16" rx="1.5"/></svg>
       </button>
+      <button type="button" class="round" id="btn-restart" aria-label="Neustart">
+        <svg viewBox="0 0 24 24"><path d="M12 5V1.6L7.4 5.6 12 9.6V6.4a5.6 5.6 0 1 1-5.6 5.6H3.8A8.2 8.2 0 1 0 12 5z"/></svg>
+      </button>
     </div>
     <div id="listen-tag">Zuhören …</div>
     <div id="staffcard" aria-label="Notensystem im Bassschlüssel">
@@ -248,6 +251,7 @@
       <h2>Pause</h2>
       <div class="stack">
         <button type="button" class="big" id="btn-resume">▶ Weiter</button>
+        <button type="button" class="big ghost" id="btn-pause-restart">↻ Neustart</button>
         <button type="button" class="big ghost" id="btn-pause-menu">Menü</button>
       </div>
     </div>
@@ -657,14 +661,30 @@
    *   clear dip, so high notes cost very little and the low C2 string (~65 Hz) still gets a full window.
    * Works for the cello range (~60–700 Hz); n = 2048 is enough down to 65 Hz at 44.1/48 kHz.
    */
+  /* ---------- detection tuning (edit here) ---------- */
+  var DET = {
+    YIN_THRESHOLD: 0.10,          /* YIN dip threshold: lower = more periodic signal required (was 0.15) */
+    YIN_MIN_PROBABILITY: 0.70,    /* 1 - aperiodicity must be at least this (was 0.40) */
+    YIN_FALLBACK_MAX: 0.30,       /* if no dip is below the threshold, accept the global minimum only if it is <= this (was 0.45) */
+    ABS_RMS_MIN: 0.004,           /* absolute minimum level, always required */
+    NOISE_ABOVE_DB: 12,           /* level must be this many dB above the tracked noise floor */
+    NOISE_FLOOR_INIT: 0.002,      /* first noise-floor estimate */
+    NOISE_DOWN_ALPHA: 0.25,       /* how fast the noise floor follows falling levels (per frame) */
+    NOISE_UP_ALPHA: 0.004,        /* how fast it follows rising levels (very slow: playing does not raise it) */
+    NOISE_FLOOR_MAX: 0.02,        /* cap so the gate never demands an unreasonable level */
+    OCTAVE_CHECK_DIP: 0.5,        /* octave-error correction: a sub-period dip this low (relative to the chosen one) is preferred */
+    OCTAVE_CHECK_EPS: 0.05
+  };
+  function dbToRatio(db) { return Math.pow(10, db / 20); }
+
   var yinScratch = null;
   var yinCmnd = null;
   function yinDetect(input, sampleRate, opts) {
     opts = opts || {};
-    var threshold = opts.threshold != null ? opts.threshold : 0.15;
+    var threshold = opts.threshold != null ? opts.threshold : DET.YIN_THRESHOLD;
     var minFreq = opts.minFreq != null ? opts.minFreq : 65;
     var maxFreq = opts.maxFreq != null ? opts.maxFreq : 700;
-    var rmsMin = opts.rmsMin != null ? opts.rmsMin : 0.012;
+    var rmsMin = opts.rmsMin != null ? opts.rmsMin : DET.ABS_RMS_MIN;
     var n = input.length;
     if (n < 256 || !sampleRate) return null;
 
@@ -721,22 +741,37 @@
       for (tau = tauMin; tau <= tauMax; tau++) {
         if (cmnd[tau] < minVal) { minVal = cmnd[tau]; minTau = tau; }
       }
-      if (minTau < 0 || minVal > 0.45) return null;
+      if (minTau < 0 || minVal > DET.YIN_FALLBACK_MAX) return null;
       tauEst = minTau;
     }
 
+    /* octave-error correction (cello harmonics): if a sub-period of the chosen lag is itself a clear dip,
+       it is the true fundamental (e.g. C2 instead of C3). */
+    for (var div = 4; div >= 2; div--) {
+      var sub = tauEst / div;
+      var lo = Math.floor(sub * (1 - DET.OCTAVE_CHECK_EPS) - 1), hi = Math.ceil(sub * (1 + DET.OCTAVE_CHECK_EPS) + 1);
+      if (lo < tauMin) continue;
+      var bestSub = -1, bestSubVal = 1e9;
+      for (var q = lo; q <= Math.min(hi, tauMax); q++) { upTo(q); if (cmnd[q] < bestSubVal) { bestSubVal = cmnd[q]; bestSub = q; } }
+      if (bestSub > 0 && bestSubVal <= threshold + DET.OCTAVE_CHECK_DIP * cmnd[tauEst]) {
+        while (bestSub + 1 <= tauMax) { upTo(bestSub + 1); if (cmnd[bestSub + 1] < cmnd[bestSub]) bestSub++; else break; }
+        while (bestSub - 1 >= tauMin) { upTo(bestSub); if (cmnd[bestSub - 1] < cmnd[bestSub]) bestSub--; else break; }
+        tauEst = bestSub;
+        break;
+      }
+    }
     var better = tauEst;
     if (tauEst > 0 && tauEst < tauMax) {
       upTo(tauEst + 1);
-      var s0 = cmnd[tauEst - 1], s1 = cmnd[tauEst], s2 = cmnd[tauEst + 1];
-      var denom = 2 * (s0 - 2 * s1 + s2);
-      if (denom !== 0) better = tauEst + (s0 - s2) / denom;
+      var p0 = cmnd[tauEst - 1], p1 = cmnd[tauEst], p2 = cmnd[tauEst + 1];
+      var den2 = 2 * (p0 - 2 * p1 + p2);
+      if (den2 !== 0) better = tauEst + (p0 - p2) / den2;
     }
     if (!(better > 0)) return null;
     var freq = sampleRate / better;
     if (freq < minFreq || freq > maxFreq) return null;
     var probability = 1 - cmnd[tauEst];
-    if (probability < 0.4) return null;
+    if (probability < DET.YIN_MIN_PROBABILITY) return null;
     return { freq: freq, probability: probability, rms: rms };
   }
 
@@ -745,6 +780,20 @@
   function windowForTarget(targetFreq) { return (targetFreq && targetFreq < 100) ? WINDOW_LOW : WINDOW_HIGH; }
   function minFreqForTarget(targetFreq) { return (targetFreq && targetFreq >= 100) ? 80 : 60; }
 
+  /** Adaptive noise floor: fast downwards, very slow upwards, so quiet room noise is learned but playing is not. */
+  function NoiseFloor(cfg) { this.cfg = cfg || DET; this.floor = (cfg || DET).NOISE_FLOOR_INIT; }
+  NoiseFloor.prototype.update = function (rms) {
+    var c = this.cfg;
+    if (!(rms >= 0)) rms = 0;
+    if (rms < this.floor) this.floor += (rms - this.floor) * c.NOISE_DOWN_ALPHA;
+    else if (rms < this.threshold()) this.floor += (rms - this.floor) * c.NOISE_UP_ALPHA;   /* louder than the gate = playing: never raise the floor */
+    if (this.floor > c.NOISE_FLOOR_MAX) this.floor = c.NOISE_FLOOR_MAX;
+    return this.floor;
+  };
+  NoiseFloor.prototype.threshold = function () {
+    return Math.max(this.cfg.ABS_RMS_MIN, this.floor * dbToRatio(this.cfg.NOISE_ABOVE_DB));
+  };
+
   /**
    * NoteGate: decides when the child plays the target pitch. Pure logic (no audio, no DOM) so it can be tested.
    * feed(reading, tMs) is called once per analysis frame; reading = { freq, rms } or null.
@@ -752,8 +801,15 @@
    *   held     : target pitch seen within the last GRACE_MS (short dropouts do not break a hold)
    * requireGap(): after a note, the same pitch must be re-articulated (silence, pitch change or a new bow stroke).
    */
-  var GATE = { ATTACK_FRAMES: 3, MAX_BAD: 1, GRACE_MS: 170, MIN_MS: 30, TOL_ATTACK: 65, TOL_HOLD: 90, ONSET_RATIO: 1.6 };
-  function snapOctaveLocal(freq, target) { return snapOctave(freq, target); }
+  var GATE = {
+    ATTACK_FRAMES: 6,     /* agreeing frames needed to accept a new note (≈ 80–100 ms) */
+    MIN_MS: 80,           /* ... and the first to last agreeing frame must span at least this long */
+    MAX_BAD: 1,           /* one glitch frame is tolerated inside a run */
+    GRACE_MS: 170,        /* a hold survives a dropout this long */
+    TOL_ATTACK: 35,       /* cents: accept a new note only within ±35 */
+    TOL_HOLD: 50,         /* cents: keep holding within ±50 */
+    ONSET_RATIO: 1.6      /* repeated note: volume rise after a dip that counts as a new bow stroke */
+  };
   function NoteGate(cfg) {
     this.cfg = cfg || GATE;
     this.target = 0;
@@ -781,7 +837,7 @@
     var c = this.cfg;
     var ok = false, cents = null;
     if (reading && reading.freq > 0 && this.target) {
-      var f = snapOctaveLocal(reading.freq, this.target);
+      var f = reading.freq;                 /* no octave snapping: a wrong octave does not count */
       cents = centsBetween(f, this.target);
       this.lastFreq = f;
       ok = Math.abs(cents) <= (this.attacked || this.held ? c.TOL_HOLD : c.TOL_ATTACK);
@@ -840,6 +896,8 @@
     KEY_BY_MIDI: KEY_BY_MIDI,
     NoteGate: NoteGate,
     GATE: GATE,
+    DET: DET,
+    NoiseFloor: NoiseFloor,
     windowForTarget: windowForTarget,
     minFreqForTarget: minFreqForTarget
   };
@@ -849,6 +907,7 @@
 
   /* ==================== UI + game (browser only) ==================== */
   CelloApp.log = [];
+  var noiseFloor = new NoiseFloor();
   var LANE_COLORS = ['#22d3ee', '#ff3b5c', '#ffd23f', '#3ddc84'];   /* A, D, G, C = left → right */
   var LANE_LETTERS = ['A', 'D', 'G', 'C'];
   var TUTORIAL_KEY = 'cello_tutorial_seen';
@@ -1068,7 +1127,9 @@
     var target = gate.target;
     var win = windowForTarget(target);
     var sub = timeBuf.subarray(timeBuf.length - win);
-    var res = yinDetect(sub, audioCtx.sampleRate, { minFreq: minFreqForTarget(target), maxFreq: 700, threshold: 0.15, rmsMin: 0.009 });
+    var rms = bufferRms(sub);
+    noiseFloor.update(rms);
+    var res = rms >= noiseFloor.threshold() ? yinDetect(sub, audioCtx.sampleRate, { minFreq: minFreqForTarget(target), maxFreq: 700 }) : null;
     gate.feed(res ? { freq: res.freq, rms: res.rms } : { freq: 0, rms: bufferRms(sub) }, now);
   }
 
@@ -1132,21 +1193,20 @@
     var c = ctx;
     c.save();
     c.globalAlpha = alpha;
-    if (glow > 0) {
-      var rg = c.createRadialGradient(x, y, w * 0.2, x, y, w * 0.95);
-      rg.addColorStop(0, rgba(col, 0.55 * glow)); rg.addColorStop(1, rgba(col, 0));
+    { /* soft same-colour glow (always a little, more when waiting/flashing) */
+      var gl = 0.28 + 0.72 * Math.max(0, glow);
+      var rg = c.createRadialGradient(x, y, w * 0.25, x, y, w * 0.95);
+      rg.addColorStop(0, rgba(col, 0.5 * gl)); rg.addColorStop(0.6, rgba(col, 0.18 * gl)); rg.addColorStop(1, rgba(col, 0));
       c.fillStyle = rg; c.beginPath(); c.arc(x, y, w * 0.95, 0, 6.2832); c.fill();
     }
-    c.fillStyle = 'rgba(0,0,0,.35)'; ovalPath(c, x, y + h * 0.12, w * 1.02, h * 1.04); c.fill();
+    c.fillStyle = 'rgba(0,0,0,.30)'; ovalPath(c, x, y + h * 0.10, w * 1.0, h * 1.0); c.fill();
     var g = c.createRadialGradient(x - w * 0.12, y - h * 0.2, w * 0.03, x, y, w * 0.55);
     g.addColorStop(0, mix(col, 0.7, 255)); g.addColorStop(0.45, col); g.addColorStop(1, mix(col, 0.45, 0));
     c.fillStyle = g; ovalPath(c, x, y, w, h); c.fill();
-    c.lineWidth = Math.max(2, w * 0.075); c.strokeStyle = '#fff'; ovalPath(c, x, y, w, h); c.stroke();
     c.fillStyle = 'rgba(255,255,255,.55)'; ovalPath(c, x - w * 0.12, y - h * 0.22, w * 0.5, h * 0.22); c.fill();
     if (label != null && w > 34) {
       c.font = '800 ' + Math.round(h * 0.62) + 'px -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
       c.textAlign = 'center'; c.textBaseline = 'middle';
-      c.lineWidth = Math.max(2, h * 0.12); c.strokeStyle = 'rgba(0,0,0,.45)'; c.strokeText(label, x, y + h * 0.04);
       c.fillStyle = '#fff'; c.fillText(label, x, y + h * 0.04);
     }
     c.restore();
@@ -1165,7 +1225,7 @@
     c.globalCompositeOperation = 'lighter';
     c.fillStyle = rgba(col, (lit ? 0.38 : 0.2) * pulse); railQuad(c, lane, z0, z1, w0 * 2.9, w1 * 2.9); c.fill();
     c.fillStyle = rgba(col, lit ? 0.95 : 0.75); railQuad(c, lane, z0, z1, w0, w1); c.fill();
-    c.fillStyle = 'rgba(255,255,255,' + (lit ? 0.95 : 0.6) + ')'; railQuad(c, lane, z0, z1, w0 * 0.36, w1 * 0.36); c.fill();
+    c.fillStyle = mix(col, lit ? 0.55 : 0.4, 255); railQuad(c, lane, z0, z1, w0 * 0.36, w1 * 0.36); c.fill();
     c.restore();
   }
 
@@ -1186,13 +1246,11 @@
       c.strokeStyle = 'rgba(190,150,255,' + (0.05 + 0.13 * s) + ')'; c.lineWidth = Math.max(1, 1.6 * u * s);
       c.beginPath(); c.moveTo(geo.cx - 2 * L * s, y); c.lineTo(geo.cx + 2 * L * s, y); c.stroke();
     }
-    /* lane lines (thin glowing white) */
+    /* lane lines (tinted, subtle) */
     for (var b = -2; b <= 2; b++) {
       var lg = c.createLinearGradient(0, yTop, 0, yBot);
-      lg.addColorStop(0, 'rgba(255,255,255,0)'); lg.addColorStop(0.35, 'rgba(255,255,255,.35)'); lg.addColorStop(1, 'rgba(255,255,255,.95)');
+      lg.addColorStop(0, 'rgba(190,160,255,0)'); lg.addColorStop(0.35, 'rgba(190,160,255,.14)'); lg.addColorStop(1, 'rgba(195,170,255,.42)');
       var xb = geo.cx + b * L * sBot;
-      c.strokeStyle = 'rgba(180,140,255,.22)'; c.lineWidth = 6 * u;
-      c.beginPath(); c.moveTo(geo.cx, yTop); c.lineTo(xb, yBot); c.stroke();
       c.strokeStyle = lg; c.lineWidth = Math.max(1.2, 1.7 * u);
       c.beginPath(); c.moveTo(geo.cx, yTop); c.lineTo(xb, yBot); c.stroke();
     }
@@ -1257,8 +1315,20 @@
         var grow = 1 + (1 - closeness) * 0.55;
         ovalPath(c, x, y, w * 1.18 * grow, w * 0.6 * 1.18 * grow); c.stroke(); c.restore();
       }
-      drawGem(x, y, w * (1 + 0.1 * fl), LANE_LETTERS[ln], col, a, fl * 0.9);
+      drawGem(x, y, w * (1 + 0.1 * fl), null, col, a, fl * 0.9);
     }
+  }
+
+  /* string names on the strike targets, drawn LAST (after gems, rails, particles) so a note waiting on a target can never hide them */
+  function drawTargetLabels() {
+    var c = ctx, L = geo.laneW;
+    c.save();
+    c.font = '800 ' + Math.round(L * 0.6 * 0.64) + 'px -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.shadowColor = 'rgba(0,0,0,.85)'; c.shadowBlur = Math.max(4, L * 0.08); c.shadowOffsetY = Math.max(1, L * 0.02);
+    c.fillStyle = '#fff';
+    for (var ln = 0; ln < 4; ln++) c.fillText(LANE_LETTERS[ln], xAt(ln, 0), geo.yStrike + L * 0.6 * 0.04);
+    c.restore();
   }
 
   function drawParticles(dt) {
@@ -1384,6 +1454,7 @@
     if (phase === 'hold' && heldNow && cur >= 0 && !frozen) holdSparks(noteLane(cur), dt);
     if (phase === 'hold' && frozen && heldNow && cur >= 0) laneFlash[noteLane(cur)] = 0.9;
     drawParticles(dt);
+    drawTargetLabels();
     for (var l = 0; l < 4; l++) laneFlash[l] = Math.max(0, laneFlash[l] - dt * 3.2);
     if (frozen && phase === 'hold' && heldNow && cur >= 0) laneFlash[noteLane(cur)] = 0.9;
   }
@@ -1623,6 +1694,17 @@
   $('btn-resume').addEventListener('click', function () { setPaused(false); });
   $('btn-pause-menu').addEventListener('click', goMenu);
   $('btn-again').addEventListener('click', function () { $('ov-done').classList.add('hidden'); beginPlay(false); });
+  /* Neustart: same song and settings from the beginning, score/combo reset, microphone reused */
+  function restartSong() {
+    stopTones(); hideOverlays(); frozen = false;
+    if (screen === 'menu') return;
+    screen = 'play';
+    resetGame();
+    lastTs = performance.now();
+    startLoop();
+  }
+  $('btn-restart').addEventListener('click', restartSong);
+  $('btn-pause-restart').addEventListener('click', restartSong);
   $('btn-done-menu').addEventListener('click', goMenu);
   window.addEventListener('resize', resize);
   window.addEventListener('orientationchange', function () { setTimeout(resize, 150); });
