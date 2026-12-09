@@ -42,8 +42,8 @@
     position: absolute; z-index: 3; pointer-events: none;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
     padding: .28em .8em .3em; border-radius: 1.1em;
-    background: rgba(12, 6, 30, .55); border: .14em solid rgba(255,255,255,.92);
-    box-shadow: 0 0 .9em rgba(179,107,255,.7), inset 0 0 .8em rgba(179,107,255,.35);
+    background: rgba(255, 255, 255, .06); border: 1px solid rgba(255,255,255,.16);
+    box-shadow: none;
     font-weight: 700; line-height: 1; text-transform: uppercase;
     font-size: clamp(14px, 4.4vw, 26px);
     min-width: 6.2em;
@@ -54,7 +54,7 @@
   #b-score { right: calc(10px + var(--sr)); top: calc(10px + var(--st)); }
   #b-combo.pop b { animation: pop .28s ease-out; }
   @keyframes pop { 0% { transform: scale(1.5); } 100% { transform: scale(1); } }
-  #b-combo.hot { box-shadow: 0 0 1.3em rgba(255,210,63,.95), inset 0 0 .8em rgba(255,210,63,.45); border-color: #fff3b0; }
+  #b-combo.hot { border-color: rgba(255,255,255,.32); }
   #icons {
     position: absolute; z-index: 4; right: calc(10px + var(--sr)); top: calc(10px + var(--st) + 5.9em);
     display: flex; gap: 12px; font-size: clamp(14px, 4.4vw, 26px);
@@ -62,18 +62,18 @@
   .round {
     width: 3em; height: 3em; min-width: 48px; min-height: 48px; border-radius: 50%;
     display: grid; place-items: center;
-    background: rgba(12, 6, 30, .6); border: .12em solid rgba(255,255,255,.9);
-    box-shadow: 0 0 .8em rgba(179,107,255,.7);
+    background: rgba(255, 255, 255, .07); border: 1px solid rgba(255,255,255,.22);
+    box-shadow: none;
   }
   .round:active { transform: scale(.93); }
   .round svg { width: 46%; height: 46%; fill: #fff; }
   #progress { position: absolute; z-index: 3; left: 0; right: 0; top: 0; height: 3px; background: rgba(255,255,255,.08); pointer-events: none; }
-  #progress i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--c-a), var(--neon), var(--neon2)); box-shadow: 0 0 8px var(--neon); }
+  #progress i { display: block; height: 100%; width: 0; background: rgba(190, 210, 240, .55); }
   #staffcard {
     position: absolute; z-index: 3; left: 50%; transform: translateX(-50%);
     top: calc(10px + var(--st)); width: clamp(84px, 24vw, 130px);
     background: #f7f3e8; border-radius: 12px; padding: 2px; display: none; pointer-events: none;
-    box-shadow: 0 0 14px rgba(179,107,255,.7);
+    box-shadow: 0 4px 14px rgba(0,0,0,.35);
   }
   #app.staff-on #staffcard { display: block; }
   @media (orientation: landscape) and (max-height: 520px) {
@@ -84,7 +84,7 @@
   #listen-tag {
     position: absolute; z-index: 3; left: 50%; top: calc(14px + var(--st)); transform: translateX(-50%);
     display: none; padding: .45em 1em; border-radius: 99px; font-weight: 600; font-size: clamp(14px, 4vw, 20px);
-    background: rgba(12,6,30,.6); border: 2px solid rgba(255,255,255,.85); box-shadow: 0 0 12px rgba(179,107,255,.7);
+    background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.22);
   }
   #app.listen #listen-tag { display: block; }
   #app.listen.staff-on #listen-tag { display: none; }
@@ -1135,7 +1135,7 @@
 
   /* -------------------- canvas / geometry -------------------- */
   function scaleAt(z) { return 1 / (1 + z * PERSP_K); }
-  function yAt(z) { return geo.yHor + (geo.yStrike - geo.yHor) * scaleAt(z); }
+  function yAt(z) { return geo.yHit + geo.span * (scaleAt(z) - 1); }   /* z = 0 is the hit line (where waiting gems stop) */
   function xAt(lane, z) { return geo.cx + (lane - 1.5) * geo.laneW * scaleAt(z); }
 
   function computeGeo() {
@@ -1143,32 +1143,24 @@
     var laneW = land ? Math.min(W / 4.6, H * 0.34) : Math.min(W * 0.2, 112);
     var safeB = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sb')) || 0;
     safeB = Math.max(safeB, 0);
-    var yStrike = H * (land ? 0.78 : 0.78) - safeB * 0.6;
-    geo = { cx: W / 2, laneW: laneW, yStrike: yStrike, yHor: land ? H * 0.03 : H * 0.07, u: laneW / 88 };
+    var yHor = land ? H * 0.03 : H * 0.07;
+    /* label row at the bottom: the string names A/D/G/C live here and nothing else is drawn there */
+    var labH = Math.max(34, Math.min(laneW * 0.56, H * 0.11));
+    var yLabBot = H - safeB - (land ? 8 : 14);
+    var yLabTop = yLabBot - labH;
+    /* hit line: one label-row above the label row, so a gem waiting on the hit line can never cover a label */
+    var yHit = yLabTop - labH * 1.0 - 6;
+    geo = { cx: W / 2, laneW: laneW, yStrike: yHit, yHit: yHit, yHor: yHor, span: yHit - yHor, u: laneW / 88,
+            labH: labH, yLabTop: yLabTop, yLabBot: yLabBot, yLabMid: (yLabTop + yLabBot) / 2 };
   }
-  function seeded(seed) { return function () { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }; }
-  var BOKEH = [], TWINKLE = [];
   function buildBg() {
     bgCanvas = document.createElement('canvas');
     bgCanvas.width = Math.round(W * DPR); bgCanvas.height = Math.round(H * DPR);
     var c = bgCanvas.getContext('2d');
     c.scale(DPR, DPR);
     var g = c.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, '#04020a'); g.addColorStop(0.55, '#0b0518'); g.addColorStop(1, '#190a33');
+    g.addColorStop(0, '#0b1528'); g.addColorStop(1, '#13233f');
     c.fillStyle = g; c.fillRect(0, 0, W, H);
-    var r = seeded(7), cols = ['#6a3dff', '#3d7bff', '#b34dff', '#ff4fd8', '#3dd6ff'];
-    BOKEH = []; TWINKLE = [];
-    var m = Math.min(W, H);
-    for (var i = 0; i < 26; i++) {
-      var o = { x: r() * W, y: r() * H, rad: m * (0.05 + r() * 0.16), col: cols[Math.floor(r() * cols.length)], a: 0.04 + r() * 0.08, sp: 0.4 + r() * 1.2, ph: r() * 6.28 };
-      BOKEH.push(o);
-      if (i < 16) {
-        var rg = c.createRadialGradient(o.x, o.y, 0, o.x, o.y, o.rad);
-        rg.addColorStop(0, rgba(o.col, o.a)); rg.addColorStop(0.75, rgba(o.col, o.a * 0.7)); rg.addColorStop(1, rgba(o.col, 0));
-        c.fillStyle = rg; c.beginPath(); c.arc(o.x, o.y, o.rad, 0, 6.2832); c.fill();
-      }
-    }
-    for (var k = 0; k < 46; k++) TWINKLE.push({ x: r() * W, y: r() * H * 0.95, s: 1 + r() * 2.2, ph: r() * 6.28, sp: 0.8 + r() * 2.4 });
   }
   function resize() {
     DPR = Math.min(window.devicePixelRatio || 1, 2);
@@ -1180,32 +1172,26 @@
   }
 
   /* -------------------- drawing -------------------- */
-  function sparkle(c, x, y, r, col, a) {
-    c.fillStyle = rgba(col, a);
-    c.beginPath();
-    c.moveTo(x, y - r); c.quadraticCurveTo(x, y, x + r, y); c.quadraticCurveTo(x, y, x, y + r);
-    c.quadraticCurveTo(x, y, x - r, y); c.quadraticCurveTo(x, y, x, y - r); c.fill();
-  }
   function ovalPath(c, x, y, w, h) { c.beginPath(); c.ellipse(x, y, w / 2, h / 2, 0, 0, 6.2832); }
+  var FONT = ' -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
 
+  /* calm note: flat lane colour with a soft top-light, no rim, no glow (a faint halo only while it is the waiting note) */
   function drawGem(x, y, w, label, col, alpha, glow) {
-    var h = w * 0.6;
+    var h = w * 0.62;
     var c = ctx;
     c.save();
     c.globalAlpha = alpha;
-    { /* soft same-colour glow (always a little, more when waiting/flashing) */
-      var gl = 0.28 + 0.72 * Math.max(0, glow);
-      var rg = c.createRadialGradient(x, y, w * 0.25, x, y, w * 0.95);
-      rg.addColorStop(0, rgba(col, 0.5 * gl)); rg.addColorStop(0.6, rgba(col, 0.18 * gl)); rg.addColorStop(1, rgba(col, 0));
-      c.fillStyle = rg; c.beginPath(); c.arc(x, y, w * 0.95, 0, 6.2832); c.fill();
+    if (glow > 0) {
+      var rg = c.createRadialGradient(x, y, w * 0.3, x, y, w * 0.85);
+      rg.addColorStop(0, rgba(col, 0.28 * glow)); rg.addColorStop(1, rgba(col, 0));
+      c.fillStyle = rg; c.beginPath(); c.arc(x, y, w * 0.85, 0, 6.2832); c.fill();
     }
-    c.fillStyle = 'rgba(0,0,0,.30)'; ovalPath(c, x, y + h * 0.10, w * 1.0, h * 1.0); c.fill();
-    var g = c.createRadialGradient(x - w * 0.12, y - h * 0.2, w * 0.03, x, y, w * 0.55);
-    g.addColorStop(0, mix(col, 0.7, 255)); g.addColorStop(0.45, col); g.addColorStop(1, mix(col, 0.45, 0));
+    c.fillStyle = 'rgba(0,0,0,.22)'; ovalPath(c, x, y + h * 0.08, w, h); c.fill();
+    var g = c.createLinearGradient(0, y - h / 2, 0, y + h / 2);
+    g.addColorStop(0, mix(col, 0.18, 255)); g.addColorStop(1, mix(col, 0.10, 0));
     c.fillStyle = g; ovalPath(c, x, y, w, h); c.fill();
-    c.fillStyle = 'rgba(255,255,255,.55)'; ovalPath(c, x - w * 0.12, y - h * 0.22, w * 0.5, h * 0.22); c.fill();
-    if (label != null && w > 34) {
-      c.font = '800 ' + Math.round(h * 0.62) + 'px -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+    if (label != null && w > 30) {
+      c.font = '600 ' + Math.round(h * 0.62) + FONT;
       c.textAlign = 'center'; c.textBaseline = 'middle';
       c.fillStyle = '#fff'; c.fillText(label, x, y + h * 0.04);
     }
@@ -1217,204 +1203,151 @@
     c.beginPath();
     c.moveTo(x0 - hw0, y0); c.lineTo(x1 - hw1, y1); c.lineTo(x1 + hw1, y1); c.lineTo(x0 + hw0, y0); c.closePath();
   }
-  function drawRail(lane, z0, z1, col, lit, tms) {
+  /* sustain rail: plain translucent lane colour, a little stronger while it is being held */
+  function drawRail(lane, z0, z1, col, lit) {
     var c = ctx, u = geo.u;
-    var w0 = 7 * u * scaleAt(z0), w1 = 7 * u * scaleAt(z1);
-    var pulse = lit ? 0.85 + 0.15 * Math.sin(tms / 55) : 1;
+    var w0 = 9 * u * scaleAt(z0), w1 = 9 * u * scaleAt(z1);
     c.save();
-    c.globalCompositeOperation = 'lighter';
-    c.fillStyle = rgba(col, (lit ? 0.38 : 0.2) * pulse); railQuad(c, lane, z0, z1, w0 * 2.9, w1 * 2.9); c.fill();
-    c.fillStyle = rgba(col, lit ? 0.95 : 0.75); railQuad(c, lane, z0, z1, w0, w1); c.fill();
-    c.fillStyle = mix(col, lit ? 0.55 : 0.4, 255); railQuad(c, lane, z0, z1, w0 * 0.36, w1 * 0.36); c.fill();
+    c.fillStyle = rgba(col, lit ? 0.75 : 0.42); railQuad(c, lane, z0, z1, w0, w1); c.fill();
     c.restore();
+  }
+
+  /* lane edges at a given z: returns [xLeft, xRight] of lane `ln` */
+  function laneEdges(ln, z) {
+    var s = scaleAt(z), L = geo.laneW;
+    return [geo.cx + (ln - 2) * L * s, geo.cx + (ln - 1) * L * s];
   }
 
   function drawHighway(tms) {
     var c = ctx, u = geo.u, L = geo.laneW;
-    var yTop = geo.yHor, yBot = yAt(-BAR_Z);
-    /* lane body */
-    var sBot = scaleAt(-BAR_Z);
-    var left = geo.cx - 2 * L * sBot, right = geo.cx + 2 * L * sBot;
-    var g = c.createLinearGradient(0, yTop, 0, yBot);
-    g.addColorStop(0, 'rgba(120,60,255,0)'); g.addColorStop(1, 'rgba(120,60,255,.20)');
-    c.fillStyle = g;
-    c.beginPath(); c.moveTo(geo.cx, yTop); c.lineTo(right, yBot); c.lineTo(left, yBot); c.closePath(); c.fill();
-    /* beat lines moving with the playhead */
-    c.save(); c.lineCap = 'round';
-    for (var k = Math.ceil(playhead); k < playhead + VIS_BEATS; k++) {
-      var z = k - playhead, s = scaleAt(z), y = yAt(z);
-      c.strokeStyle = 'rgba(190,150,255,' + (0.05 + 0.13 * s) + ')'; c.lineWidth = Math.max(1, 1.6 * u * s);
-      c.beginPath(); c.moveTo(geo.cx - 2 * L * s, y); c.lineTo(geo.cx + 2 * L * s, y); c.stroke();
-    }
-    /* lane lines (tinted, subtle) */
-    for (var b = -2; b <= 2; b++) {
-      var lg = c.createLinearGradient(0, yTop, 0, yBot);
-      lg.addColorStop(0, 'rgba(190,160,255,0)'); lg.addColorStop(0.35, 'rgba(190,160,255,.14)'); lg.addColorStop(1, 'rgba(195,170,255,.42)');
-      var xb = geo.cx + b * L * sBot;
-      c.strokeStyle = lg; c.lineWidth = Math.max(1.2, 1.7 * u);
-      c.beginPath(); c.moveTo(geo.cx, yTop); c.lineTo(xb, yBot); c.stroke();
-    }
-    c.restore();
-    /* lane flashes */
-    c.save(); c.globalCompositeOperation = 'lighter';
+    var yTop = geo.yHor, yBot = geo.yHit;
+    var zTop = 60;   /* far end of the lanes (they converge toward the horizon) */
+    /* lanes: soft tint of the lane colour, calm */
     for (var ln = 0; ln < 4; ln++) {
-      if (laneFlash[ln] <= 0.01) continue;
-      var zt = 6;
-      c.fillStyle = (function () {
-        var gg = c.createLinearGradient(0, yAt(0), 0, yAt(zt));
-        gg.addColorStop(0, rgba(LANE_COLORS[ln], 0.45 * laneFlash[ln])); gg.addColorStop(1, rgba(LANE_COLORS[ln], 0));
-        return gg;
-      })();
-      var xl0 = xAt(ln, 0) - L * 0.5, xr0 = xAt(ln, 0) + L * 0.5;
-      var xl1 = xAt(ln, zt) - L * 0.5 * scaleAt(zt), xr1 = xAt(ln, zt) + L * 0.5 * scaleAt(zt);
-      c.beginPath(); c.moveTo(xl0, yAt(0)); c.lineTo(xl1, yAt(zt)); c.lineTo(xr1, yAt(zt)); c.lineTo(xr0, yAt(0)); c.closePath(); c.fill();
+      var eT = laneEdges(ln, zTop), eB = laneEdges(ln, 0);
+      var lg = c.createLinearGradient(0, yTop, 0, yBot);
+      lg.addColorStop(0, rgba(LANE_COLORS[ln], 0.02)); lg.addColorStop(1, rgba(LANE_COLORS[ln], 0.13));
+      c.fillStyle = lg;
+      c.beginPath(); c.moveTo(eT[0], yTop); c.lineTo(eB[0], yBot); c.lineTo(eB[1], yBot); c.lineTo(eT[1], yTop); c.closePath(); c.fill();
+      /* gentle highlight of the active lane while a note is hit / held */
+      if (laneFlash[ln] > 0.01) {
+        c.fillStyle = rgba(LANE_COLORS[ln], 0.16 * laneFlash[ln]);
+        c.beginPath(); c.moveTo(eT[0], yTop); c.lineTo(eB[0], yBot); c.lineTo(eB[1], yBot); c.lineTo(eT[1], yTop); c.closePath(); c.fill();
+      }
+    }
+    /* thin lane separators */
+    c.save();
+    for (var b = -2; b <= 2; b++) {
+      var xb = geo.cx + b * L;
+      var xt = geo.cx + b * L * scaleAt(zTop);
+      var sg = c.createLinearGradient(0, yTop, 0, yBot);
+      sg.addColorStop(0, 'rgba(200,215,240,0)'); sg.addColorStop(1, 'rgba(200,215,240,.22)');
+      c.strokeStyle = sg; c.lineWidth = Math.max(1, 1.2 * u);
+      c.beginPath(); c.moveTo(xt, yTop); c.lineTo(xb, yBot); c.stroke();
     }
     c.restore();
   }
 
-  function drawStrikeBar(tms, activeLane, closeness) {
+  /* hit line across the four lanes: thin, calm; the active lane gets a short coloured marker on it */
+  function drawHitLine(activeLane, closeness) {
     var c = ctx, L = geo.laneW, u = geo.u;
-    var zT = BAR_Z, zB = -BAR_Z;
-    var sT = scaleAt(zT), sB = scaleAt(zB);
-    var yT = yAt(zT), yB = yAt(zB);
-    var half = 2.1 * L;
-    var path = function () {
-      var r = 10 * u;
-      c.beginPath();
-      c.moveTo(geo.cx - half * sT + r, yT);
-      c.lineTo(geo.cx + half * sT - r, yT);
-      c.quadraticCurveTo(geo.cx + half * sT, yT, geo.cx + half * sT + r * 0.3, yT + r);
-      c.lineTo(geo.cx + half * sB, yB - r * 0.6);
-      c.quadraticCurveTo(geo.cx + half * sB, yB, geo.cx + half * sB - r, yB);
-      c.lineTo(geo.cx - half * sB + r, yB);
-      c.quadraticCurveTo(geo.cx - half * sB, yB, geo.cx - half * sB, yB - r * 0.6);
-      c.lineTo(geo.cx - half * sT - r * 0.3, yT + r);
-      c.quadraticCurveTo(geo.cx - half * sT, yT, geo.cx - half * sT + r, yT);
-      c.closePath();
-    };
-    var bg = c.createLinearGradient(0, yT, 0, yB);
-    bg.addColorStop(0, 'rgba(40,16,90,.92)'); bg.addColorStop(1, 'rgba(14,6,36,.96)');
+    var y = geo.yHit;
+    var xl = geo.cx - 2 * L, xr = geo.cx + 2 * L;
     c.save();
-    path(); c.fillStyle = bg; c.fill();
-    c.globalCompositeOperation = 'lighter';
-    c.strokeStyle = 'rgba(179,107,255,.28)'; c.lineWidth = 14 * u; path(); c.stroke();
-    c.strokeStyle = 'rgba(204,140,255,.55)'; c.lineWidth = 7 * u; path(); c.stroke();
-    c.restore();
-    c.save(); c.strokeStyle = '#d9b3ff'; c.lineWidth = Math.max(2, 3 * u); path(); c.stroke(); c.restore();
-
+    c.strokeStyle = 'rgba(215,231,255,.55)'; c.lineWidth = Math.max(2, 2.4 * u); c.lineCap = 'round';
+    c.beginPath(); c.moveTo(xl, y); c.lineTo(xr, y); c.stroke();
     for (var ln = 0; ln < 4; ln++) {
-      var x = xAt(ln, 0), y = geo.yStrike, w = L * 0.82;
-      var col = LANE_COLORS[ln];
+      var e = laneEdges(ln, 0), col = LANE_COLORS[ln];
       var act = ln === activeLane;
       var fl = laneFlash[ln];
-      var a = 0.5 + 0.5 * Math.max(fl, act ? closeness : 0);
-      /* feedback ring: tightens and brightens as the played pitch approaches the target */
-      if (act && closeness > 0.02) {
-        c.save(); c.globalCompositeOperation = 'lighter';
-        c.strokeStyle = rgba(col, 0.25 + 0.6 * closeness); c.lineWidth = Math.max(2, 4 * u);
-        var grow = 1 + (1 - closeness) * 0.55;
-        ovalPath(c, x, y, w * 1.18 * grow, w * 0.6 * 1.18 * grow); c.stroke(); c.restore();
-      }
-      drawGem(x, y, w * (1 + 0.1 * fl), null, col, a, fl * 0.9);
+      var a = act ? 0.55 + 0.35 * Math.max(closeness, fl) : 0.28 + 0.4 * fl;
+      c.strokeStyle = rgba(col, Math.min(1, a)); c.lineWidth = Math.max(3, (act ? 5 : 3.5) * u);
+      c.beginPath(); c.moveTo(e[0] + L * 0.12, y); c.lineTo(e[1] - L * 0.12, y); c.stroke();
     }
-  }
-
-  /* string names on the strike targets, drawn LAST (after gems, rails, particles) so a note waiting on a target can never hide them */
-  function drawTargetLabels() {
-    var c = ctx, L = geo.laneW;
-    c.save();
-    c.font = '800 ' + Math.round(L * 0.6 * 0.64) + 'px -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
-    c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.shadowColor = 'rgba(0,0,0,.85)'; c.shadowBlur = Math.max(4, L * 0.08); c.shadowOffsetY = Math.max(1, L * 0.02);
-    c.fillStyle = '#fff';
-    for (var ln = 0; ln < 4; ln++) c.fillText(LANE_LETTERS[ln], xAt(ln, 0), geo.yStrike + L * 0.6 * 0.04);
     c.restore();
   }
 
+  /* string names A/D/G/C in their own row at the bottom – drawn last, never covered by gems or rails */
+  function drawLabelRow(activeLane) {
+    var c = ctx, L = geo.laneW;
+    var h = geo.labH, y = geo.yLabMid;
+    c.save();
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    for (var ln = 0; ln < 4; ln++) {
+      var x = xAt(ln, 0), col = LANE_COLORS[ln];
+      var act = ln === activeLane;
+      var w = L * 0.78;
+      roundRectPath(c, x - w / 2, y - h / 2, w, h, h * 0.32);
+      c.fillStyle = rgba(col, act ? 0.30 : 0.13); c.fill();
+      c.lineWidth = Math.max(1, 1.2 * geo.u); c.strokeStyle = rgba(col, act ? 0.75 : 0.32); c.stroke();
+      c.font = '600 ' + Math.round(h * 0.62) + FONT;
+      c.fillStyle = act ? '#ffffff' : 'rgba(238,243,251,.82)';
+      c.fillText(LANE_LETTERS[ln], x, y + h * 0.03);
+    }
+    c.restore();
+  }
+  function roundRectPath(c, x, y, w, h, r) {
+    c.beginPath();
+    c.moveTo(x + r, y); c.lineTo(x + w - r, y); c.quadraticCurveTo(x + w, y, x + w, y + r);
+    c.lineTo(x + w, y + h - r); c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    c.lineTo(x + r, y + h); c.quadraticCurveTo(x, y + h, x, y + h - r);
+    c.lineTo(x, y + r); c.quadraticCurveTo(x, y, x + r, y); c.closePath();
+  }
+
+  /* a few small dots on a hit – calm feedback, no fireworks */
   function drawParticles(dt) {
     var c = ctx;
-    c.save(); c.globalCompositeOperation = 'lighter';
+    c.save();
     for (var i = particles.length - 1; i >= 0; i--) {
       var p = particles[i];
       p.life -= dt;
       if (p.life <= 0) { particles.splice(i, 1); continue; }
       var t = p.life / p.max;
-      if (p.ring) {
-        p.r += p.vr * dt;
-        c.strokeStyle = rgba(p.col, 0.8 * t); c.lineWidth = Math.max(1.5, 5 * t * geo.u);
-        c.beginPath(); c.ellipse(p.x, p.y, p.r, p.r * 0.55, 0, 0, 6.2832); c.stroke();
-        continue;
-      }
-      p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= (1 - 0.8 * dt);
-      if (p.star) {
-        p.rot += dt;
-        sparkle(c, p.x, p.y, p.s * (0.4 + 0.6 * t), p.col, Math.min(1, t * 1.6));
-        sparkle(c, p.x, p.y, p.s * 0.45 * (0.4 + 0.6 * t), '#ffffff', Math.min(1, t * 1.6));
-      } else if (p.conf) {
-        c.fillStyle = rgba(p.col, Math.min(1, t * 2)); c.fillRect(p.x, p.y, p.s, p.s * 0.6);
-      } else {
-        c.fillStyle = rgba(p.col, 0.9 * t); c.beginPath(); c.arc(p.x, p.y, p.s * (0.35 + 0.65 * t), 0, 6.2832); c.fill();
-      }
+      p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+      c.fillStyle = rgba(p.col, 0.7 * t);
+      c.beginPath(); c.arc(p.x, p.y, p.s * (0.4 + 0.6 * t), 0, 6.2832); c.fill();
     }
     c.restore();
   }
   function burst(lane, big) {
-    var x = xAt(lane, 0), y = geo.yStrike, u = geo.u, col = LANE_COLORS[lane];
-    var n = big ? 46 : 26;
+    var x = xAt(lane, 0), y = geo.yHit, u = geo.u, col = LANE_COLORS[lane];
+    var n = big ? 10 : 6;
     for (var i = 0; i < n; i++) {
-      var a = rand(0, 6.2832), sp = rand(80, big ? 520 : 380) * u;
-      particles.push({ x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.8 - 90 * u, g: 420 * u, life: rand(0.35, 0.85), max: 0.85, s: rand(2, 5.5) * u, col: i % 3 === 0 ? '#ffffff' : col });
+      var a = rand(-2.9, -0.25), sp = rand(60, big ? 220 : 160) * u;
+      particles.push({ x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, g: 200 * u, life: rand(0.3, 0.55), max: 0.55, s: rand(2.5, 4.5) * u, col: col });
     }
-    for (var k = 0; k < (big ? 9 : 5); k++) {
-      var a2 = rand(-3.3, 0.15), sp2 = rand(120, 330) * u;
-      particles.push({ x: x, y: y, vx: Math.cos(a2) * sp2, vy: Math.sin(a2) * sp2, g: 160 * u, life: rand(0.5, 1.0), max: 1.0, s: rand(9, 18) * u, col: k % 2 ? '#ffffff' : col, star: true, rot: 0 });
-    }
-    particles.push({ ring: true, x: x, y: y, r: geo.laneW * 0.35, vr: geo.laneW * 3.0, life: 0.38, max: 0.38, col: col });
-    particles.push({ ring: true, x: x, y: y, r: geo.laneW * 0.2, vr: geo.laneW * 2.0, life: 0.5, max: 0.5, col: '#ffffff' });
     laneFlash[lane] = 1;
-    if (particles.length > 520) particles.splice(0, particles.length - 520);
+    if (particles.length > 80) particles.splice(0, particles.length - 80);
   }
-  function holdSparks(lane, dt) {
-    var u = geo.u, col = LANE_COLORS[lane], x = xAt(lane, 0), y = geo.yStrike;
-    var n = dt * 70;
-    while (n > 0) {
-      if (Math.random() > n) break;
-      n -= 1;
-      particles.push({ x: x + rand(-0.3, 0.3) * geo.laneW, y: y, vx: rand(-60, 60) * u, vy: -rand(120, 360) * u, g: 60 * u, life: rand(0.3, 0.7), max: 0.7, s: rand(1.8, 4.2) * u, col: Math.random() < 0.4 ? '#ffffff' : col });
-    }
-    if (Math.random() < dt * 9) particles.push({ x: x + rand(-0.35, 0.35) * geo.laneW, y: y - rand(0, 40) * u, vx: rand(-30, 30) * u, vy: -rand(60, 160) * u, g: 0, life: 0.6, max: 0.6, s: rand(8, 14) * u, col: '#ffffff', star: true, rot: 0 });
-    laneFlash[lane] = Math.max(laneFlash[lane], 0.75 + 0.2 * Math.sin(performance.now() / 70));
-  }
+  function holdSparks(lane, dt) { laneFlash[lane] = Math.max(laneFlash[lane], 0.6); }
 
   function drawBackground(tms) {
-    var c = ctx;
-    if (bgCanvas) c.drawImage(bgCanvas, 0, 0, W, H);
-    c.save(); c.globalCompositeOperation = 'lighter';
-    for (var i = 0; i < BOKEH.length; i++) {
-      if (i < 16 && i % 2 === 0) continue;
-      var o = BOKEH[i];
-      var a = o.a * (0.45 + 0.55 * Math.sin(tms / 1000 * o.sp + o.ph));
-      var gx = o.x + Math.sin(tms / 5000 * o.sp + o.ph) * 8;
-      var rg = c.createRadialGradient(gx, o.y, 0, gx, o.y, o.rad * 0.8);
-      rg.addColorStop(0, rgba(o.col, Math.max(0, a))); rg.addColorStop(1, rgba(o.col, 0));
-      c.fillStyle = rg; c.beginPath(); c.arc(gx, o.y, o.rad * 0.8, 0, 6.2832); c.fill();
+    if (bgCanvas) ctx.drawImage(bgCanvas, 0, 0, W, H);
+  }
+
+  /* dissolve: a gem that has been played fades out and shrinks a little while it stays on the hit line */
+  var dissolves = [];
+  function addDissolve(lane, label) {
+    dissolves.push({ lane: lane, label: label, t: 0 });
+    if (dissolves.length > 8) dissolves.shift();
+  }
+  function drawDissolves(dt) {
+    for (var i = dissolves.length - 1; i >= 0; i--) {
+      var d = dissolves[i];
+      d.t += dt / 0.32;
+      if (d.t >= 1) { dissolves.splice(i, 1); continue; }
+      var s = 1 - 0.25 * d.t;
+      drawGem(xAt(d.lane, 0), geo.yHit, geo.laneW * 0.82 * s, d.label, LANE_COLORS[d.lane], 1 - d.t, 0);
     }
-    for (var k = 0; k < TWINKLE.length; k++) {
-      var t = TWINKLE[k];
-      var tw = 0.5 + 0.5 * Math.sin(tms / 1000 * t.sp + t.ph);
-      sparkle(c, t.x, t.y, t.s * (1 + tw), '#d8c8ff', 0.15 + 0.55 * tw * tw);
-    }
-    c.restore();
   }
 
   function drawFrame(tms, dt) {
     if (!geo) return;
     dt = dt || 0;
-    var c = ctx;
     drawBackground(tms);
     drawHighway(tms);
     var cur = idx < SONG.length ? idx : -1;
-    /* notes: far → near */
+    /* notes: far → near. Nothing is drawn below the hit line (z < 0). */
     var last = cur < 0 ? -1 : Math.min(SONG.length - 1, cur + 40);
     for (var i = last; i >= 0 && i >= cur; i--) {
       var z0 = vpos[i] - playhead;
@@ -1424,39 +1357,39 @@
       if (n.hasTail) {
         var za = Math.max(0, z0), zb = Math.min(VIS_BEATS + 1, z0 + vlen[i]);
         if (zb > za + 0.01) {
-          drawRail(lane, za, zb, col, holding && heldNow, tms);
+          drawRail(lane, za, zb, col, holding && heldNow);
           if (z0 + vlen[i] <= VIS_BEATS) {
             var sT = scaleAt(zb);
-            drawGem(xAt(lane, zb), yAt(zb), geo.laneW * 0.5 * sT, null, col, 0.95, 0);
+            drawGem(xAt(lane, zb), yAt(zb), geo.laneW * 0.5 * sT, null, col, 0.9, 0);
           }
         }
       }
-      if (!holding && z0 >= -0.05 && !(i === cur && z0 < 0.45)) {
+      if (!holding && z0 >= -0.02 && !(i === cur && z0 < 0.45)) {
         var s = scaleAt(z0);
         var waiting = (i === cur) && z0 < 0.35;
         var info = NOTE[n.key];
-        var pulse = waiting ? 0.55 + 0.45 * Math.sin(tms / 160) : 0;
         var fade = Math.min(1, (VIS_BEATS - z0) / 2.5);
-        drawGem(xAt(lane, z0), yAt(z0), geo.laneW * 0.82 * s * (1 + 0.06 * pulse), String(info.fingerNum), col, fade, waiting ? 0.5 + 0.5 * pulse : 0);
+        drawGem(xAt(lane, z0), yAt(z0), geo.laneW * 0.82 * s, String(info.fingerNum), col, fade, waiting ? 0.8 : 0);
       }
     }
     var activeLane = (cur >= 0 && !finishAt) ? noteLane(cur) : -1;
     var closeness = 0;
     if (activeLane >= 0 && !auto && gate.cents != null) closeness = Math.max(0, 1 - Math.abs(gate.cents) / 160);
-    drawStrikeBar(tms, activeLane, closeness);
-    if (cur >= 0 && phase === 'approach' && !finishAt) {
+    drawHitLine(activeLane, closeness);
+    /* the current note, waiting at the hit line (approach) or being held (long note) */
+    if (cur >= 0 && !finishAt) {
       var zc = vpos[cur] - playhead;
-      if (zc < 0.45) {
-        var nc = SONG[cur], lc = noteLane(cur), pu = 0.55 + 0.45 * Math.sin(tms / 160);
-        drawGem(xAt(lc, zc), yAt(zc), geo.laneW * 0.82 * scaleAt(zc) * (1 + 0.07 * pu), String(NOTE[nc.key].fingerNum), LANE_COLORS[lc], 1, 0.5 + 0.5 * pu);
+      if (phase === 'hold' && SONG[cur].hasTail) zc = 0;
+      if ((phase === 'approach' && zc < 0.45) || (phase === 'hold' && SONG[cur].hasTail)) {
+        var nc = SONG[cur], lc = noteLane(cur);
+        var zz = Math.max(0, zc);
+        drawGem(xAt(lc, zz), yAt(zz), geo.laneW * 0.82 * scaleAt(zz), String(NOTE[nc.key].fingerNum), LANE_COLORS[lc], 1, 0.8);
       }
     }
-    if (phase === 'hold' && heldNow && cur >= 0 && !frozen) holdSparks(noteLane(cur), dt);
-    if (phase === 'hold' && frozen && heldNow && cur >= 0) laneFlash[noteLane(cur)] = 0.9;
+    drawDissolves(dt);
     drawParticles(dt);
-    drawTargetLabels();
-    for (var l = 0; l < 4; l++) laneFlash[l] = Math.max(0, laneFlash[l] - dt * 3.2);
-    if (frozen && phase === 'hold' && heldNow && cur >= 0) laneFlash[noteLane(cur)] = 0.9;
+    drawLabelRow(activeLane);
+    for (var l = 0; l < 4; l++) laneFlash[l] = Math.max(0, laneFlash[l] - dt * 2.2);
   }
 
   /* -------------------- HUD -------------------- */
@@ -1466,7 +1399,7 @@
       $('v-combo').textContent = '×' + combo;
       var bc = $('b-combo');
       bc.classList.toggle('hot', combo >= 10);
-      if (combo > lastShownCombo && combo > 0) { bc.classList.remove('pop'); void bc.offsetWidth; bc.classList.add('pop'); }
+      /* calm: no pop animation */
       lastShownCombo = combo;
     }
     var s = Math.round(shownScore);
@@ -1478,7 +1411,7 @@
   function resetGame() {
     idx = 0; prog = 0; need = 0; restDelay = 0; heldNow = false; brokeT = 0; noteBroken = false;
     score = 0; shownScore = 0; combo = 0; bestCombo = 0; notesPlayed = 0; notesBroken = 0;
-    phase = 'approach'; finishAt = 0; particles = []; laneFlash = [0, 0, 0, 0];
+    phase = 'approach'; finishAt = 0; particles = []; dissolves = []; laneFlash = [0, 0, 0, 0];
     playhead = vpos[0] - 4.2;
     gate.setTarget(noteFreq(0), false);
     updateStaff(0);
@@ -1495,7 +1428,7 @@
       combo++; bestCombo = Math.max(bestCombo, combo);
       score += 100 + Math.min(combo, 20) * 5;
     }
-    burst(lane, false);
+    if (n.hasTail) laneFlash[lane] = 0.8;
     if (need <= 0.001) completeNote();
   }
   function completeNote() {
@@ -1505,7 +1438,9 @@
       if (noteBroken) notesBroken++;
       if (n.hasTail) { score += noteBroken ? 40 : 100; }
     }
-    if (n.hasTail) { playhead = vpos[idx] + vlen[idx]; burst(lane, true); }
+    if (n.hasTail) playhead = vpos[idx] + vlen[idx];
+    addDissolve(lane, String(NOTE[n.key].fingerNum));
+    burst(lane, false);
     var prevMidi = NOTE[n.key].midi;
     idx++;
     phase = 'approach'; prog = 0; heldNow = false;
@@ -1517,10 +1452,7 @@
   }
   function finishSong() {
     finishAt = performance.now();
-    var w = W, i;
-    var cols = ['#22d3ee', '#ff3b5c', '#ffd23f', '#3ddc84', '#b36bff', '#ff4fd8', '#ffffff'];
-    for (i = 0; i < 150; i++) particles.push({ x: rand(0, w), y: rand(-H * 0.2, 0), vx: rand(-60, 60), vy: rand(60, 260), g: 220, life: rand(1.6, 3), max: 3, s: rand(5, 10) * geo.u, col: cols[i % cols.length], conf: true });
-    for (i = 0; i < 4; i++) burst(i, true);
+    for (var i = 0; i < 4; i++) burst(i, true);
     if (!auto) playFanfare();
     var sec = setTimeout(function () { if (screen === 'play') showDone(); }, 1500);
   }

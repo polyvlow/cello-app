@@ -25,3 +25,9 @@ Kindgerechte Cello-Lern-App mit elf extra einfachen Liedern (Start immer „Morg
 Einfach `index.html` im Browser öffnen. Das Mikrofon braucht https oder localhost.
 
 Tests: `node check-songs.js index.html` (alle Lieder in beiden Oktaven, Pausen, Fingersätze), `node test-pitch.js` (YIN, Fenster, Tonerkennungs-Gate).
+
+## Ruhiger Stil und getrennte Reihen (9. Dez.)
+
+- **Zwei getrennte Reihen unten:** Die Trefferlinie (wo die Noten im Warte-Modus stehen bleiben) liegt eine Reihe über der Reihe mit den Saitennamen A / D / G / C. Die Saitennamen stehen ganz unten in eigenen Feldern. Unterhalb der Trefferlinie wird nichts gezeichnet, und eine gespielte Note löst sich auf der Trefferlinie auf (ca. 0,3 s ausblenden und leicht schrumpfen). So sind Griffe und Saitennamen immer beide sichtbar.
+- **Ruhiger Look:** Hintergrund im ruhigen Navy der früheren Version, leicht getönte Spuren in den Spurfarben, dünne Trefferlinie mit farbigen Markierungen je Spur. Keine Neon-Leisten, kein Bokeh/Glitzer, keine Sternen-Explosionen und kein Konfetti; bei einem Treffer nur ein paar kleine Punkte. Combo/Punkte und die runden Knöpfe sind schlichte, dezente Flächen ohne Leuchten.
+- Menü, Warte-Modus, Neustart und die Erkennung (DET/GATE) sind unverändert.
